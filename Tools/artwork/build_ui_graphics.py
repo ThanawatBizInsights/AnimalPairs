@@ -7,7 +7,10 @@ Run from the repository root (after ``pip install -r Tools/requirements.txt``):
 
 Sources (kept untouched) in ``Design/Reference/Supplied/``:
 
-* ``ui_app_icon.png``       → ``AppIcon.appiconset`` (1024 px, opaque, square)
+* ``ui_app_icon_christmas.webp`` → ``AppIcon.appiconset`` (1024 px, opaque, square)
+  — the app icon from version 1.0.1 (Santa Momo, Iris and Nori with a card).
+  ``ui_app_icon.png`` is the 1.0 icon, kept as the original; build it with
+  ``ICON_SOURCE = "ui_app_icon.png"`` and ``ICON_HAS_WHITE_CORNERS = True``.
 * ``ui_wordmark.png``       → ``UI/brand_wordmark``      (Home and Welcome title)
 * ``ui_group_animals.png``  → ``UI/home_group_animals``  (Home and Welcome)
 * ``ui_trophy_badge.png``   → ``UI/results_trophy``      (Results)
@@ -16,7 +19,7 @@ Sources (kept untouched) in ``Design/Reference/Supplied/``:
 
 Processing:
 
-* The icon was delivered with white, pre-rounded corners. iPadOS applies its
+* The 1.0 icon was delivered with white, pre-rounded corners. iPadOS applies its
   own (smaller-radius) mask, which would leave white slivers, so the white
   corner regions are filled from the neighbouring artwork. Nothing is cropped.
 * Transparent graphics get the same speck/halo cleanup as the character art
@@ -61,8 +64,20 @@ def trimmed(image: Image.Image) -> Image.Image:
     return image.crop(image.getchannel("A").getbbox())
 
 
+ICON_SOURCE = "ui_app_icon_christmas.webp"
+# The 1.0.1 icon is full-bleed (its bottom corners are real snow), so it is
+# only resized; the white-corner fill below is for the 1.0 original.
+ICON_HAS_WHITE_CORNERS = False
+
+
 def build_icon() -> None:
-    source = Image.open(SUPPLIED / "ui_app_icon.png").convert("RGB")
+    source = Image.open(SUPPLIED / ICON_SOURCE).convert("RGB")
+    if not ICON_HAS_WHITE_CORNERS:
+        if source.width != source.height or source.width < 1024:
+            raise SystemExit(f"{ICON_SOURCE}: the app icon must be square and at least 1024 px, got {source.size}")
+        write_icon(source.resize((1024, 1024), Image.LANCZOS))
+        print(f"app icon      {ICON_SOURCE} {source.size} -> 1024x1024, full-bleed, opaque")
+        return
     rgb = np.array(source).astype(np.float32)
     # White regions connected to the four corners are the baked-in rounding.
     near_white = rgb.min(axis=2) >= 246
@@ -79,14 +94,17 @@ def build_icon() -> None:
     soft = ndimage.gaussian_filter(mask.astype(np.float32), 2)[..., None]
     result = rgb * (1 - soft) + blurred * soft
     icon = Image.fromarray(np.clip(result, 0, 255).astype(np.uint8), "RGB").resize((1024, 1024), Image.LANCZOS)
+    write_icon(icon)
+    print(f"app icon      filled {int(mask.sum())} corner pixels")
 
+
+def write_icon(icon: Image.Image) -> None:
     folder = CATALOG / "AppIcon.appiconset"
     folder.mkdir(parents=True, exist_ok=True)
     icon.save(folder / "AppIcon.png", optimize=True)
     (folder / "Contents.json").write_text(json.dumps({
         "images": [{"filename": "AppIcon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}],
         "info": {"author": "xcode", "version": 1}}, indent=2) + "\n")
-    print(f"app icon      filled {int(mask.sum())} corner pixels")
 
 
 def build_transparent() -> None:
@@ -122,7 +140,7 @@ def main() -> None:
     UI.mkdir(parents=True, exist_ok=True)
     (UI / "Contents.json").write_text(json.dumps({"info": {"author": "xcode", "version": 1}}, indent=2) + "\n")
     build_icon()
-    build_transparent()
+    build_transparent()   # unchanged outputs: same sources, same processing
 
 
 if __name__ == "__main__":

@@ -108,6 +108,13 @@ The setup-screen screenshot you mentioned did not arrive (only Christmas.zip
 and Violin.zip did); the fixes above are based on the code.
 
 ## 4. Art
+* **New app icon (1.0.1):** Santa Momo, Iris and Nori around a paw card in the snow
+  (supplied 9 Dec 2026). Source: `Design/Reference/Supplied/ui_app_icon_christmas.webp`
+  (1254², RGB). The built `AppIcon.appiconset/AppIcon.png` is 1024², opaque, full-bleed;
+  it is only resized. Its bottom corners are real snow, so the 1.0 white-corner fill is
+  not applied. It was checked under the iOS corner mask at 512 to 40 px: nothing important
+  is clipped. The 1.0 icon source `ui_app_icon.png` is kept unchanged. The icon is
+  the same all year (no automatic seasonal swap).
 * Supplied files are copied with clean names to `Design/Reference/Supplied/`:
   `<animal>_santa.png` and `<animal>_violin.png`; and in `Christmas/`, the backgrounds, the tree and
   `Decorations/`. `__MACOSX` and `.DS_Store` entries were ignored.
@@ -200,6 +207,7 @@ Run it:
 
 ## 8. Local test checklist (iPhone and iPad)
 - [ ] Parents → version shows **1.0.1 (14)**.
+- [ ] The new icon shows on the Home Screen. Delete the app first if the old icon is cached.
 - [ ] Everyday look:
   - [ ] Home, Setup, game, pause, results and Parents look exactly like 1.0;
   - [ ] the music is the 1.0 music.
@@ -237,6 +245,7 @@ Run it:
 **What's New in 1.0.1 (draft):**
 ```
 A cozy Christmas update!
+• A new app icon with Momo, Iris and Nori dressed for the holidays.
 • New Christmas look: snowy scenes, the ten friends in Santa outfits and gentle holiday music. Switch it on or off with the snowflake on the home screen.
 • Choose your pictures: Animal Friends, Christmas, Music (violin) or Sports.
 • Christmas and Music pictures are free to play in Classic with 6 or 12 cards.
