@@ -3,6 +3,7 @@ import SwiftUI
 
 struct SetupView: View {
     @Environment(AppModel.self) private var model
+    @State private var category: ArtworkCategory = .animals
     @State private var mode: GameMode = .classic
     @State private var board: BoardSize = .six
     @State private var lockedMessageVisible = false
@@ -26,6 +27,20 @@ struct SetupView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
+                    section(t["setup.category"]) {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 16) {
+                            ForEach(ArtworkCategory.allCases) { option in
+                                CategoryOption(title: t["category.\(option.rawValue)"],
+                                               detail: t["category.\(option.rawValue).detail"],
+                                               artwork: exampleArtwork(option.examplePose),
+                                               selected: category == option,
+                                               locked: !model.catalog.isPlayable(option, for: policy)) {
+                                    select(category: option, policy: policy)
+                                }
+                            }
+                        }
+                    }
+
                     section(t["setup.mode"]) {
                         ViewThatFits(in: .horizontal) {
                             HStack(spacing: 16) { modeCards(policy) }
@@ -45,13 +60,17 @@ struct SetupView: View {
                     }
 
                     section(t["setup.animals"]) {
-                        let characters = model.catalog.playableCharacters(for: policy)
+                        // The friends as they look in the chosen category
+                        // (always playable: a locked category can't be chosen).
+                        let pictures = model.catalog.categoryArtworks(category, for: policy)
+                        let characters = model.catalog.manifest.characters.filter { character in
+                            pictures.contains { $0.characterID == character.id }
+                        }
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 12) {
                                 ForEach(characters, id: \.id) { character in
                                     VStack(spacing: 4) {
-                                        ArtworkImage(artwork: model.catalog.manifest.artwork(
-                                            AssetID(rawValue: "\(character.id.rawValue).\(character.defaultPoseID.rawValue)")))
+                                        ArtworkImage(artwork: stripArtwork(character, pictures: pictures))
                                             .frame(width: 84, height: 84)
                                             .background(Circle().fill(Palette.cream))
                                         Text(ArtworkText.characterName(character.id, t))
@@ -62,10 +81,16 @@ struct SetupView: View {
                             }
                             .padding(.vertical, 4)
                         }
-                        let poseCount = model.catalog.playableArtworks(for: policy).count
-                        Text(t("setup.artCount", poseCount))
+                        // Counted from the bundled catalog, never hard-coded.
+                        Text(t("setup.artCount", pictures.count))
                             .font(.rounded(.subheadline))
                             .foregroundStyle(Palette.brownSoft)
+                        if mode == .exactPose && !category.exactPoseCompanions.isEmpty {
+                            Text(t["setup.exactPose.companions"])
+                                .font(.rounded(.subheadline))
+                                .foregroundStyle(Palette.brownSoft)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
 
                     if lockedMessageVisible {
@@ -102,24 +127,48 @@ struct SetupView: View {
         }
         .onAppear {
             let last = model.settings.lastConfiguration
+            category = model.catalog.isPlayable(last.category, for: policy) ? last.category : .animals
             mode = policy.isAvailable(last.mode) ? last.mode : .classic
             board = policy.isAvailable(last.boardSize) ? last.boardSize : .six
         }
     }
 
+    /// Mode cards with examples that follow the rules: a pair is always two
+    /// identical pictures. Classic shows two matching Momo cards; Exact Pose
+    /// shows that matching pair and, crossed out, Momo in another picture
+    /// (same animal, different picture: not a pair). Pictures follow the
+    /// chosen category.
     @ViewBuilder
     private func modeCards(_ policy: ContentAccessPolicy) -> some View {
         let t = model.localizer
+        let momo = ArtworkText.characterName(Self.exampleCharacter, t)
+        let pair = exampleArtwork(category.examplePose)
         ModeOption(mode: .classic, title: t["mode.classic"], detail: t["mode.classic.detail"],
+                   exampleHint: t("setup.example.a11y.classic", momo),
                    selected: mode == .classic, locked: !policy.isAvailable(.classic),
-                   artworks: (["momo.signature", "iris.signature"] as [AssetID]).compactMap { model.catalog.artwork($0) }) {
+                   pair: pair, notPair: nil) {
             select(mode: .classic, policy: policy)
         }
         ModeOption(mode: .exactPose, title: t["mode.exactPose"], detail: t["mode.exactPose.detail"],
+                   exampleHint: t("setup.example.a11y.exactPose", momo),
                    selected: mode == .exactPose, locked: !policy.isAvailable(.exactPose),
-                   artworks: (["momo.signature", "momo.play"] as [AssetID]).compactMap { model.catalog.artwork($0) }) {
+                   pair: pair, notPair: exampleArtwork(category.exampleOtherPose)) {
             select(mode: .exactPose, policy: policy)
         }
+    }
+
+    private static let exampleCharacter: CharacterID = "momo"
+
+    private func exampleArtwork(_ pose: PoseID) -> ArtworkDefinition? {
+        model.catalog.artwork(AssetID(rawValue: "\(Self.exampleCharacter.rawValue).\(pose.rawValue)"))
+    }
+
+    /// One picture per friend for the strip: the category's example pose, or
+    /// the first of the category's pictures for that friend.
+    private func stripArtwork(_ character: CharacterDefinition, pictures: [ArtworkDefinition]) -> ArtworkDefinition? {
+        let own = pictures.filter { $0.characterID == character.id }
+        let preferred = category == .animals ? character.defaultPoseID : category.examplePose
+        return own.first { $0.poseID == preferred } ?? own.first
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
@@ -128,6 +177,16 @@ struct SetupView: View {
                 .font(.rounded(.title2, weight: .bold))
                 .accessibilityAddTraits(.isHeader)
             content()
+        }
+    }
+
+    private func select(category newCategory: ArtworkCategory, policy: ContentAccessPolicy) {
+        model.audio.play(.modeSelect)
+        if model.catalog.isPlayable(newCategory, for: policy) {
+            category = newCategory
+            lockedMessageVisible = false
+        } else {
+            lockedMessageVisible = true
         }
     }
 
@@ -153,7 +212,7 @@ struct SetupView: View {
 
     private func start() {
         do {
-            try model.startNewGame(GameConfiguration(mode: mode, boardSize: board))
+            try model.startNewGame(GameConfiguration(mode: mode, boardSize: board, category: category))
         } catch AppModel.StartError.locked {
             lockedMessageVisible = true
         } catch {
@@ -166,22 +225,19 @@ private struct ModeOption: View {
     let mode: GameMode
     let title: String
     let detail: String
+    let exampleHint: String
     let selected: Bool
     let locked: Bool
-    let artworks: [ArtworkDefinition]
+    let pair: ArtworkDefinition?
+    let notPair: ArtworkDefinition?
     let action: () -> Void
     @Environment(AppModel.self) private var model
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 16) {
-                HStack(spacing: -18) {
-                    ForEach(artworks, id: \.assetID) { art in
-                        ArtworkImage(artwork: art)
-                            .frame(width: 76, height: 76)
-                            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.cream))
-                            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Palette.lavender, lineWidth: 2))
-                    }
+                if let pair {
+                    ExamplePairs(pair: pair, notPair: notPair)
                 }
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
@@ -195,6 +251,94 @@ private struct ModeOption: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, minHeight: 120, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Metrics.cornerRadius).fill(selected ? Palette.lavenderMist : Palette.cream))
+            .overlay(RoundedRectangle(cornerRadius: Metrics.cornerRadius)
+                .strokeBorder(selected ? Palette.lavenderDeep : Palette.lavender.opacity(0.6), lineWidth: selected ? 4 : 2))
+            .opacity(locked ? 0.7 : 1)
+            .contentShape(RoundedRectangle(cornerRadius: Metrics.cornerRadius))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(locked ? model.localizer("setup.lockedItem", title) : title))
+        .accessibilityHint(Text(detail + " " + exampleHint))
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+}
+
+/// Instructional example cards: two identical pictures marked "A pair" and,
+/// when given, the same animal in a different picture marked "Not a pair".
+private struct ExamplePairs: View {
+    let pair: ArtworkDefinition
+    let notPair: ArtworkDefinition?
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let side: CGFloat = notPair == nil ? 64 : 52
+        VStack(alignment: .leading, spacing: 6) {
+            row(pair, pair, matched: true, side: side)
+            if let notPair {
+                row(pair, notPair, matched: false, side: side)
+            }
+        }
+        .accessibilityHidden(true)   // described by the mode card's hint
+    }
+
+    private func row(_ a: ArtworkDefinition, _ b: ArtworkDefinition, matched: Bool, side: CGFloat) -> some View {
+        HStack(spacing: 4) {
+            card(a, side: side)
+            card(b, side: side)
+            VStack(spacing: 2) {
+                Image(systemName: matched ? "checkmark.circle.fill" : "xmark.circle.fill")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(matched ? Palette.mintDeep : Palette.brownSoft)
+                Text(model.localizer[matched ? "setup.example.pair" : "setup.example.notPair"])
+                    .font(.rounded(.caption2, weight: .bold))
+                    .foregroundStyle(Palette.brownSoft)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(width: 50)
+        }
+    }
+
+    private func card(_ art: ArtworkDefinition, side: CGFloat) -> some View {
+        ArtworkImage(artwork: art)
+            .frame(width: side, height: side)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Palette.cream))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Palette.lavender, lineWidth: 2))
+    }
+}
+
+/// One picture set ("Which pictures?"): Animal Friends, Christmas, Music or
+/// Sports. A locked set opens the usual "ask a grown-up" message.
+private struct CategoryOption: View {
+    let title: String
+    let detail: String
+    let artwork: ArtworkDefinition?
+    let selected: Bool
+    let locked: Bool
+    let action: () -> Void
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                ArtworkImage(artwork: artwork)
+                    .frame(width: 72, height: 72)
+                    .background(Circle().fill(Palette.cream))
+                HStack(spacing: 6) {
+                    Text(title).font(.rounded(.headline, weight: .bold))
+                    if locked { Image(systemName: "lock.fill").accessibilityHidden(true) }
+                }
+                Text(detail)
+                    .font(.rounded(.subheadline))
+                    .foregroundStyle(Palette.brownSoft)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 150)
             .background(RoundedRectangle(cornerRadius: Metrics.cornerRadius).fill(selected ? Palette.lavenderMist : Palette.cream))
             .overlay(RoundedRectangle(cornerRadius: Metrics.cornerRadius)
                 .strokeBorder(selected ? Palette.lavenderDeep : Palette.lavender.opacity(0.6), lineWidth: selected ? 4 : 2))

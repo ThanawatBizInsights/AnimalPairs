@@ -108,6 +108,26 @@ public struct ContentCatalog: Sendable, Equatable {
         manifest.artworks.filter { installedAssets.contains($0.assetID) && policy.isAvailable($0) }
     }
 
+    /// Playable artworks that a `category` board may deal in `mode`.
+    public func playableArtworks(for policy: ContentAccessPolicy, category: ArtworkCategory,
+                                 mode: GameMode) -> [ArtworkDefinition] {
+        let poses = category.poses(for: mode)
+        return playableArtworks(for: policy).filter { poses.contains($0.poseID) }
+    }
+
+    /// The category's own pictures this access level can show (its count is
+    /// the "pictures to play with" number on the setup screen).
+    public func categoryArtworks(_ category: ArtworkCategory, for policy: ContentAccessPolicy) -> [ArtworkDefinition] {
+        playableArtworks(for: policy).filter { category.poses.contains($0.poseID) }
+    }
+
+    /// True when a Classic board can be dealt from the category at this
+    /// access level (each pair needs a different animal). Sports pictures are
+    /// part of Full Game Unlock, so Sports is not available on the free tier.
+    public func isPlayable(_ category: ArtworkCategory, for policy: ContentAccessPolicy) -> Bool {
+        Set(categoryArtworks(category, for: policy).map(\.characterID)).count >= BoardSize.six.pairCount
+    }
+
     /// Characters that have at least one playable artwork under `policy`.
     public func playableCharacters(for policy: ContentAccessPolicy) -> [CharacterDefinition] {
         let ids = Set(playableArtworks(for: policy).map(\.characterID))

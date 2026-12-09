@@ -56,6 +56,28 @@ struct TrophyBadge: View {
     }
 }
 
+/// The Christmas look's results accent: the supplied frosted holly corner,
+/// top-leading and (turned half way round) bottom-trailing. Decorative only.
+struct HollyCorners: View {
+    var body: some View {
+        GeometryReader { proxy in
+            let side = min(max(min(proxy.size.width, proxy.size.height) * 0.3, 120), 300)
+            ZStack {
+                Image("xmas_holly_corner").resizable().scaledToFit()
+                    .frame(maxWidth: side, maxHeight: side)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                Image("xmas_holly_corner").resizable().scaledToFit()
+                    .frame(maxWidth: side, maxHeight: side)
+                    .rotationEffect(.degrees(180))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            }
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// Soft floral accents pinned to the four corners. Purely decorative; never
 /// used on the game board so the cards stay clear.
 struct FloralCorners: View {

@@ -1,6 +1,6 @@
 # Asset checklist
 
-Status of every artwork slot in `AnimalPairs/Resources/ArtworkManifest.json` (manifest `2026.11.3`) and other shipped media. **No development placeholders remain:** all 80 animal pictures are supplied artwork. `ManifestTests.testNoDevelopmentPlaceholdersRemain` and the backend's production publish check fail if a placeholder ever comes back.
+Status of every artwork slot in `AnimalPairs/Resources/ArtworkManifest.json` (manifest `2026.12.1`) and other shipped media. **No development placeholders remain:** all 100 animal pictures are supplied artwork. `ManifestTests.testNoDevelopmentPlaceholdersRemain` and the backend's production publish check fail if a placeholder ever comes back.
 
 ## Animal pictures (80 — 10 animals × 8 poses)
 
@@ -57,3 +57,16 @@ Status of every artwork slot in `AnimalPairs/Resources/ArtworkManifest.json` (ma
 | Privacy policy and support pages (URLs) | build settings `AP_PRIVACY_POLICY_URL`, `AP_SUPPORT_URL` | **set** to `https://littlesnowyowl.com/games/animal-pairs/privacy/` and `/support/` (live; the archive check verifies them) |
 | Terms of Use (URL) | build setting `AP_TERMS_OF_USE_URL` | **set** to Apple's standard EULA (shown in Parents) |
 | In-app purchase review screenshot | App Store Connect | **missing** — Parents → Full Game Unlock on iPhone (APP_STORE.md) |
+
+## 1.0.1 additions (Christmas update)
+
+| Asset | Location | Status |
+|---|---|---|
+| 10 Santa pictures (`<animal>.santa`, tier free) | `Assets.xcassets/Artwork/<animal>_santa` from `Design/Reference/Supplied/<animal>_santa.png` | **final**, supplied (Christmas.zip) |
+| 10 violin pictures (`<animal>.violin`, tier free) | `Assets.xcassets/Artwork/<animal>_violin` from `Design/Reference/Supplied/<animal>_violin.png` | **final**, supplied (Violin.zip) |
+| Christmas backgrounds `xmas_bg_menu/board/results` (JPEG) | `Assets.xcassets/Christmas` from `Design/Reference/Supplied/Christmas/bg_*.png` | **final**, supplied |
+| Plush tree `xmas_tree` (shown at 50 %), holly corner `xmas_holly_corner` | `Assets.xcassets/Christmas` | **final**, supplied |
+| Santa Home characters `xmas_home_<animal>` | `Assets.xcassets/Christmas`, built by `Tools/artwork/build_christmas_theme.py` | **final**, supplied |
+| Christmas music `music_christmas_menu`, `music_christmas_play` | `AnimalPairs/Resources/Music/*.caf` | generated (ElevenLabs Eleven Music), bundled for testing; **listen before release** |
+| Unused decorations (stocking, stars, candy canes, lights, wreath, gifts, baubles, snowflakes, garland) | `Design/Reference/Supplied/Christmas/Decorations/` | kept for later, not bundled |
+

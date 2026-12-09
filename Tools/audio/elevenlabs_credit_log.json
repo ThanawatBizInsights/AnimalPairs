@@ -1050,6 +1050,26 @@
       "http_status": 200,
       "request_id": null,
       "account_rate_credits": 50
+    },
+    {
+      "time": "2026-12-09T07:40:54+00:00",
+      "batch": "batch_1_0_1_christmas_music",
+      "name": "music_christmas_menu",
+      "model_id": "music_v2_5",
+      "duration_seconds": 96.0,
+      "http_status": 200,
+      "request_id": null,
+      "content_type": "audio/mpeg"
+    },
+    {
+      "time": "2026-12-09T07:41:35+00:00",
+      "batch": "batch_1_0_1_christmas_music",
+      "name": "music_christmas_play",
+      "model_id": "music_v2_5",
+      "duration_seconds": 96.0,
+      "http_status": 200,
+      "request_id": null,
+      "content_type": "audio/mpeg"
     }
   ],
   "account_reconciliation": {

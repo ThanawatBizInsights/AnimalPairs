@@ -13,7 +13,8 @@ approved. Approved tracks are bundled with --bundle and played by BackgroundMusi
     python3 Tools/audio/generate_elevenlabs_music.py --bundle         # approve + copy into the app, write music_tracks.json
 
 For each track: POST /v1/music (model music_v2_5, instrumental forced) for a
-~48 s piece; keep the raw download; detect the tempo; cut a whole-bar loop of
+~48 s piece (or the track's own "request_ms"; the 1.0.1 Christmas loops ask
+for 96 s and keep a 60-90 s loop via "loop_seconds_range"); keep the raw download; detect the tempo; cut a whole-bar loop of
 30-45 s where the start and end sound most alike; join it with a one-beat
 equal-power crossfade; set every loop to the same loudness (-24 LUFS, true
 peak <= -3 dBTP, leaving room for effects); write a lossless 24-bit loop master
@@ -108,7 +109,9 @@ def cosine(a: np.ndarray, b: np.ndarray) -> float:
     return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-12))
 
 
-def make_loop(audio: np.ndarray, bpm_hint: float) -> tuple[np.ndarray, dict]:
+def make_loop(audio: np.ndarray, bpm_hint: float,
+              window: tuple[float, float, float] = (LOOP_MIN, LOOP_MAX, LOOP_TARGET)) -> tuple[np.ndarray, dict]:
+    loop_min, loop_max, loop_target = window
     mono = audio.mean(axis=1)
     beat = beat_period(mono, bpm_hint)
     bar = 4 * beat
@@ -117,9 +120,9 @@ def make_loop(audio: np.ndarray, bpm_hint: float) -> tuple[np.ndarray, dict]:
     best = None
     for n_bars in range(1, 200):
         length = n_bars * bar
-        if length < LOOP_MIN:
+        if length < loop_min:
             continue
-        if length > LOOP_MAX:
+        if length > loop_max:
             break
         n = int(round(length * RATE))
         latest = total - n - crossfade - int(1.0 * RATE)   # keep clear of any fade at the very end
@@ -128,11 +131,11 @@ def make_loop(audio: np.ndarray, bpm_hint: float) -> tuple[np.ndarray, dict]:
                 break
             w = int(0.5 * RATE)
             score = cosine(spectrum(audio, start, w), spectrum(audio, start + n, w))
-            score -= 0.002 * abs(length - LOOP_TARGET)  # mild preference for ~40 s
+            score -= 0.002 * abs(length - loop_target)  # mild preference for the target length
             if best is None or score > best[0]:
                 best = (score, int(start), n, n_bars)
     if best is None:
-        raise ValueError("generated piece too short for a 30-45 s loop")
+        raise ValueError(f"generated piece too short for a {loop_min:.0f}-{loop_max:.0f} s loop")
     _, start, n, n_bars = best
     loop = audio[start:start + n].copy()
     t = np.linspace(0, np.pi / 2, crossfade)[:, None]
@@ -184,7 +187,8 @@ def prepare(track: dict) -> None:
     """Raw download → loop → loudness → lossless master + mobile .m4a → verify."""
     raw = RAW / f"{track['name']}.mp3"
     audio = decode_stereo(raw)
-    loop, info = make_loop(audio, track["bpm_hint"])
+    window = tuple(track.get("loop_seconds_range", (LOOP_MIN, LOOP_MAX, LOOP_TARGET)))
+    loop, info = make_loop(audio, track["bpm_hint"], window)
     with tempfile.TemporaryDirectory() as tmp:
         probe = Path(tmp) / "probe.wav"
         write_wav(probe, loop)
@@ -197,7 +201,7 @@ def prepare(track: dict) -> None:
     loop = loop * gain
     master = MASTERS / f"{track['name']}_loop.wav"
     write_wav(master, loop)
-    mobile = REVIEW / track["file"]
+    mobile = REVIEW / f"{track['name']}.m4a"   # review copy; the app bundles ALAC .caf (--bundle)
     mobile.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(master), "-c:a", "aac", "-b:a", "128k",
                     "-ar", str(RATE), "-movflags", "+faststart", str(mobile)], check=True)
@@ -213,7 +217,9 @@ def verify_track(track: dict) -> dict:
     for key in ("raw_master", "master"):
         decoded = decode_stereo(ROOT / track[key])
         results[f"{key}_plays"] = bool(decoded.shape[0] > RATE and np.isfinite(decoded).all())
-    mobile = REVIEW / track["file"] if (REVIEW / track["file"]).exists() else ROOT / track.get("bundle_dir", "") / track["file"]
+    review = REVIEW / f"{track['name']}.m4a"
+    bundled = ROOT / track.get("bundle_dir", "") / track["file"]
+    mobile = bundled if track.get("status") == "approved" and bundled.is_file() else review
     decoded = decode_stereo(mobile)
     lufs, lra, tp = loudness(mobile)
     master_len = decode_stereo(ROOT / track["master"]).shape[0]
@@ -235,6 +241,8 @@ USES = {
     "music_focus": "Bundled, not assigned to a screen",
     "music_celebration": "Results screen, fading in 3 s after the jingle",
     "music_meadow": "Parents area and its gate",
+    "music_christmas_menu": "Christmas look: Home and choosing a board (calm)",
+    "music_christmas_play": "Christmas look: gameplay (playful)",
 }
 
 
@@ -247,6 +255,9 @@ def bundle(manifest: dict, tracks: list[dict]) -> int:
     out = ROOT / "AnimalPairs/Resources/Music"
     out.mkdir(parents=True, exist_ok=True)
     index = {}
+    # Keep tracks bundled earlier when only some are (re)bundled with --only.
+    index_file = out / "music_tracks.json"
+    existing = json.loads(index_file.read_text())["tracks"] if index_file.exists() else {}
     for t in tracks:
         master = ROOT / t.get("master", "")
         if t["status"] not in ("awaiting_review", "approved") or not master.is_file():
@@ -271,15 +282,15 @@ def bundle(manifest: dict, tracks: list[dict]) -> int:
         t["mobile_bytes"] = target.stat().st_size
         t["status"] = "approved"
         t["approved_at"] = t.get("approved_at") or now_iso()
-        t["approval_note"] = "Bundled as background music at the user's request."
+        t["approval_note"] = t.get("approval_note") or "Bundled as background music at the user's request."
         t["event"] = USES.get(t["name"], t.get("event", ""))
         index[t["name"]] = {"frames": frames, "sampleRate": RATE}
         print(f"bundled {t['name']}: {frames} frames ({frames / RATE:.2f} s), "
               f"{target.stat().st_size // 1024} KB, sample-identical -> {target.relative_to(ROOT)}")
     (out / "music_tracks.json").write_text(json.dumps(
         {"about": "Background loops bundled with the app. frames: exact loop length at sampleRate.",
-         "tracks": dict(sorted(index.items()))}, indent=2) + "\n")
-    manifest["music"]["note"] = ("Four instrumental loops bundled as Apple Lossless .caf background music; "
+         "tracks": dict(sorted({**existing, **index}.items()))}, indent=2) + "\n")
+    manifest["music"]["note"] = (f"{len(manifest['music']['tracks'])} instrumental loops bundled as Apple Lossless .caf background music; "
                                  "played by BackgroundMusicPlayer (AVAudioPlayer, numberOfLoops = -1).")
     save_json(MANIFEST, manifest)
     return 0
@@ -315,9 +326,9 @@ def main() -> int:
         return 0
 
     todo = [t for t in tracks if t["status"] in ("planned", "rejected")]
-    print(f"model {MODEL} · {len(todo)} track(s) · {REQUEST_MS / 1000:.0f} s each, instrumental forced")
+    print(f"model {MODEL} · {len(todo)} track(s), instrumental forced")
     for t in todo:
-        print(f"  {t['name']}")
+        print(f"  {t['name']}: {int(t.get('request_ms', REQUEST_MS)) / 1000:.0f} s requested")
     if args.dry_run or not todo:
         return 0
     key = os.environ.get("ELEVENLABS_API_KEY", "").strip()
@@ -327,10 +338,11 @@ def main() -> int:
     ledger = load_json(LEDGER, {"entries": []})
     RAW.mkdir(parents=True, exist_ok=True)
     for t in todo:
-        body = {"prompt": t["prompt"], "music_length_ms": REQUEST_MS, "model_id": MODEL, "force_instrumental": True}
+        length_ms = int(t.get("request_ms", REQUEST_MS))
+        body = {"prompt": t["prompt"], "music_length_ms": length_ms, "model_id": MODEL, "force_instrumental": True}
         status, headers, payload = request("POST", "/v1/music", key, body)
         entry = {"time": now_iso(), "batch": t["batch"], "name": t["name"], "model_id": MODEL,
-                 "duration_seconds": REQUEST_MS / 1000, "http_status": status,
+                 "duration_seconds": length_ms / 1000, "http_status": status,
                  "request_id": headers.get("request-id") or headers.get("Request-Id"),
                  "content_type": headers.get("content-type") or headers.get("Content-Type")}
         if status != 200:

@@ -59,12 +59,13 @@ struct PauseOverlay: View {
 struct ResultsView: View {
     let summary: RoundSummary
     @Environment(AppModel.self) private var model
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
         let t = model.localizer
         ZStack {
-            FloralCorners()
-            Confetti()
+            if theme == .christmas { HollyCorners() } else { FloralCorners() }
+            Confetti(christmas: theme == .christmas)
             ScrollView {
                 VStack(spacing: 22) {
                     Spacer(minLength: 24)
@@ -135,12 +136,18 @@ private struct StatBubble: View {
 
 /// Soft falling shapes. Static when Reduce Motion is on.
 private struct Confetti: View {
+    /// Christmas look: snowflakes and stars in sage, berry and sky colours.
+    var christmas = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fall = false
-    private let pieces: [(x: CGFloat, delay: Double, symbol: String, color: Color, size: CGFloat)] = (0..<26).map { i in
-        let symbols = ["heart.fill", "star.fill", "pawprint.fill", "circle.fill"]
-        let colors = [Palette.peach, Palette.mint, Palette.lavender, Palette.honey]
-        return (CGFloat((i * 37) % 100) / 100, Double(i % 7) * 0.35, symbols[i % 4], colors[(i / 2) % 4], CGFloat(16 + (i * 7) % 18))
+    private var pieces: [(x: CGFloat, delay: Double, symbol: String, color: Color, size: CGFloat)] {
+        (0..<26).map { i in
+            let symbols = christmas ? ["snowflake", "star.fill", "heart.fill", "snowflake"]
+                                    : ["heart.fill", "star.fill", "pawprint.fill", "circle.fill"]
+            let colors = christmas ? [Palette.sageDeep, Palette.berry, Palette.honey, Palette.lavenderDeep]
+                                   : [Palette.peach, Palette.mint, Palette.lavender, Palette.honey]
+            return (CGFloat((i * 37) % 100) / 100, Double(i % 7) * 0.35, symbols[i % 4], colors[(i / 2) % 4], CGFloat(16 + (i * 7) % 18))
+        }
     }
 
     var body: some View {

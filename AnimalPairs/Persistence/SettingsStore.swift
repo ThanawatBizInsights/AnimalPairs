@@ -13,6 +13,8 @@ final class SettingsStore {
         static let muted = "settings.allSoundMuted"
         static let mode = "settings.lastMode"
         static let board = "settings.lastBoard"
+        static let category = "settings.lastCategory"
+        static let theme = "settings.theme"
         /// Retired: the first-launch Welcome page was removed. Deleted on launch.
         static let retiredWelcome = "settings.hasSeenWelcome"
     }
@@ -34,8 +36,12 @@ final class SettingsStore {
         didSet {
             defaults.set(lastConfiguration.mode.rawValue, forKey: Key.mode)
             defaults.set(lastConfiguration.boardSize.rawValue, forKey: Key.board)
+            defaults.set(lastConfiguration.category.rawValue, forKey: Key.category)
         }
     }
+    /// The look of the menus and board. The everyday look until the player
+    /// chooses the Christmas look; the choice is remembered.
+    var theme: AppTheme { didSet { defaults.set(theme.rawValue, forKey: Key.theme) } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -45,7 +51,9 @@ final class SettingsStore {
         allSoundMuted = defaults.bool(forKey: Key.muted)
         let mode = defaults.string(forKey: Key.mode).flatMap(GameMode.init(rawValue:)) ?? .classic
         let board = BoardSize(rawValue: defaults.integer(forKey: Key.board)) ?? .six
-        lastConfiguration = GameConfiguration(mode: mode, boardSize: board)
+        let category = defaults.string(forKey: Key.category).flatMap(ArtworkCategory.init(rawValue:)) ?? .animals
+        lastConfiguration = GameConfiguration(mode: mode, boardSize: board, category: category)
+        theme = defaults.string(forKey: Key.theme).flatMap(AppTheme.init(rawValue:)) ?? .classic
         defaults.removeObject(forKey: Key.retiredWelcome)
     }
 }

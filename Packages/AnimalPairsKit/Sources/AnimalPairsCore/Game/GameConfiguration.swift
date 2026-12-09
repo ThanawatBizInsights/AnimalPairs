@@ -44,10 +44,23 @@ public enum BoardSize: Int, Codable, Sendable, CaseIterable, Identifiable, Compa
 public struct GameConfiguration: Codable, Hashable, Sendable {
     public var mode: GameMode
     public var boardSize: BoardSize
+    /// The set of pictures to play with (version 1.0 boards are `.animals`).
+    public var category: ArtworkCategory
 
-    public init(mode: GameMode, boardSize: BoardSize) {
+    public init(mode: GameMode, boardSize: BoardSize, category: ArtworkCategory = .animals) {
         self.mode = mode
         self.boardSize = boardSize
+        self.category = category
+    }
+
+    private enum CodingKeys: String, CodingKey { case mode, boardSize, category }
+
+    /// Rounds saved by version 1.0 have no category: they are `.animals`.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        mode = try c.decode(GameMode.self, forKey: .mode)
+        boardSize = try c.decode(BoardSize.self, forKey: .boardSize)
+        category = try c.decodeIfPresent(ArtworkCategory.self, forKey: .category) ?? .animals
     }
 
     public static let starter = GameConfiguration(mode: .classic, boardSize: .six)

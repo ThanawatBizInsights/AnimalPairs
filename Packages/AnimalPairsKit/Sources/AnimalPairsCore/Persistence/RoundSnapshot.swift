@@ -76,8 +76,10 @@ public struct RoundSnapshot: Codable, Equatable, Sendable {
             let animal = CharacterID(rawValue: String(parts[0]))
             let definition = catalog.manifest.character(animal)
             let others = used.compactMap(catalog.artwork).filter { $0.characterID == animal }
+            let allowedPoses = configuration.category.poses(for: configuration.mode)
             let candidate = catalog.manifest.artworks(for: animal).first { art in
-                !used.contains(art.assetID) && catalog.installedAssets.contains(art.assetID) && policy.isAvailable(art)
+                allowedPoses.contains(art.poseID)
+                    && !used.contains(art.assetID) && catalog.installedAssets.contains(art.assetID) && policy.isAvailable(art)
                     && (configuration.mode == .classic
                         ? others.isEmpty
                         : others.allSatisfy { definition?.canShareBoard($0.poseID, art.poseID) ?? ($0.poseID != art.poseID) })

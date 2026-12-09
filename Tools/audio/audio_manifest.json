@@ -2176,6 +2176,118 @@
       "qa_flags": [],
       "approved_at": "2026-11-16T10:58:38+00:00",
       "approval_note": "Bundled on generation at the user's request after the automatic checks."
+    },
+    {
+      "name": "music_christmas_menu",
+      "batch": "batch_1_0_1_christmas_music",
+      "kind": "music",
+      "event": "Christmas look: Home and choosing a board (calm)",
+      "bpm_hint": 80,
+      "prompt": "Calm, cozy instrumental winter lullaby: soft celesta and glockenspiel melody over warm felt piano chords, light pizzicato strings, a quiet flute, and very soft distant sleigh bells. Peaceful snowy evening mood, major key, about 80 BPM. Original melody written for this game, not based on any existing carol, hymn or song. Instrumental only, no vocals, no singing, no speech, no choir. Gentle and soft for children aged 3 to 7, warm plush-toy storybook feel. No drum kit, no sharp hits, no cymbals, no heavy bass, nothing sudden or startling. Steady consistent texture from start to end with no intro and no ending, designed as a seamless background loop with room for sound effects on top.",
+      "request_ms": 96000,
+      "loop_seconds_range": [
+        60.0,
+        90.0,
+        75.0
+      ],
+      "file": "music_christmas_menu.caf",
+      "bundle_dir": "AnimalPairs/Resources/Music",
+      "status": "approved",
+      "generations": 1,
+      "loop": {
+        "detected_bpm": 80.4,
+        "bars": 25,
+        "loop_start_seconds": 8.837,
+        "loop_seconds": 74.667,
+        "crossfade_seconds": 0.747
+      },
+      "master": "Design/Audio/Music/masters/music_christmas_menu_loop.wav",
+      "raw_master": "Design/Audio/Music/raw/music_christmas_menu.mp3",
+      "raw_master_plays": true,
+      "master_plays": true,
+      "mobile_plays": true,
+      "mobile_duration_seconds": 74.667,
+      "mobile_length_matches_master": true,
+      "mobile_bytes": 6018755,
+      "format": "Apple Lossless (ALAC) 16-bit 48 kHz stereo (.caf)",
+      "loudness_lufs": -24.1,
+      "loudness_range_lu": 2.7,
+      "true_peak_dbtp": -12.3,
+      "low_end_share_below_100hz": 0.0798,
+      "join": {
+        "join_spectral_similarity": 0.9914,
+        "inside_similarity_p05": 0.9692,
+        "join_level_jump_db": 1.83,
+        "inside_level_jump_p95_db": 6.03,
+        "join_sample_step": 0.01261,
+        "inside_sample_step_p999": 0.01901,
+        "smooth": true
+      },
+      "model_id": "music_v2_5",
+      "approval_note": "Bundled for local 1.0.1 testing at the user's request; listen on device before release (originality and feel).",
+      "source": "ElevenLabs Eleven Music API (model music_v2_5, force_instrumental true), generated 2026-12-09 on the account's paid Creator plan",
+      "license": "Generated on a paid ElevenLabs plan, whose terms allow commercial use of the output; recheck the current ElevenLabs terms before release.",
+      "approved_at": "2026-12-09T07:41:52+00:00",
+      "credits": {
+        "account_reported": 1320,
+        "note": "2,640 credits for both 96 s requests (account 10,862 -> 13,502 on 2026-12-09), split evenly"
+      }
+    },
+    {
+      "name": "music_christmas_play",
+      "batch": "batch_1_0_1_christmas_music",
+      "kind": "music",
+      "event": "Christmas look: gameplay (playful)",
+      "bpm_hint": 108,
+      "prompt": "Playful, bouncy instrumental winter tune: pizzicato strings and glockenspiel melody, soft clarinet and flute answering phrases, warm piano, and light jingling sleigh bells keeping a gentle beat. Cheerful snowy playtime mood, major key, about 108 BPM. Original melody written for this game, not based on any existing carol, hymn or song. Instrumental only, no vocals, no singing, no speech, no choir. Gentle and soft for children aged 3 to 7, warm plush-toy storybook feel. No drum kit, no sharp hits, no cymbals, no heavy bass, nothing sudden or startling. Steady consistent texture from start to end with no intro and no ending, designed as a seamless background loop with room for sound effects on top.",
+      "request_ms": 96000,
+      "loop_seconds_range": [
+        60.0,
+        90.0,
+        75.0
+      ],
+      "file": "music_christmas_play.caf",
+      "bundle_dir": "AnimalPairs/Resources/Music",
+      "status": "approved",
+      "generations": 1,
+      "model_id": "music_v2_5",
+      "loop": {
+        "detected_bpm": 108.2,
+        "bars": 34,
+        "loop_start_seconds": 18.277,
+        "loop_seconds": 75.435,
+        "crossfade_seconds": 0.555
+      },
+      "master": "Design/Audio/Music/masters/music_christmas_play_loop.wav",
+      "raw_master": "Design/Audio/Music/raw/music_christmas_play.mp3",
+      "raw_master_plays": true,
+      "master_plays": true,
+      "mobile_plays": true,
+      "mobile_duration_seconds": 75.435,
+      "mobile_length_matches_master": true,
+      "mobile_bytes": 7086884,
+      "format": "Apple Lossless (ALAC) 16-bit 48 kHz stereo (.caf)",
+      "loudness_lufs": -24.1,
+      "loudness_range_lu": 2.3,
+      "true_peak_dbtp": -11.9,
+      "low_end_share_below_100hz": 0.2253,
+      "join": {
+        "join_spectral_similarity": 0.9825,
+        "inside_similarity_p05": 0.93,
+        "join_level_jump_db": 2.54,
+        "inside_level_jump_p95_db": 10.67,
+        "join_sample_step": 0.00801,
+        "inside_sample_step_p999": 0.02571,
+        "smooth": true
+      },
+      "approval_note": "Bundled for local 1.0.1 testing at the user's request; listen on device before release (originality and feel).",
+      "source": "ElevenLabs Eleven Music API (model music_v2_5, force_instrumental true), generated 2026-12-09 on the account's paid Creator plan",
+      "license": "Generated on a paid ElevenLabs plan, whose terms allow commercial use of the output; recheck the current ElevenLabs terms before release.",
+      "approved_at": "2026-12-09T07:41:54+00:00",
+      "credits": {
+        "account_reported": 1320,
+        "note": "2,640 credits for both 96 s requests (account 10,862 -> 13,502 on 2026-12-09), split evenly"
+      }
     }
   ],
   "voice": {
@@ -2188,9 +2300,11 @@
       "music_playground",
       "music_meadow",
       "music_focus",
-      "music_celebration"
+      "music_celebration",
+      "music_christmas_menu",
+      "music_christmas_play"
     ],
-    "note": "Four instrumental loops bundled as Apple Lossless .caf background music; played by BackgroundMusicPlayer (AVAudioPlayer, numberOfLoops = -1).",
+    "note": "6 instrumental loops bundled as Apple Lossless .caf background music; played by BackgroundMusicPlayer (AVAudioPlayer, numberOfLoops = -1).",
     "join_previews": "Design/Audio/Review/loop_joins/<name>_join_preview.m4a (last 5 s of the loop followed by its first 5 s)"
   },
   "video": [

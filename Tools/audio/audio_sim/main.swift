@@ -349,6 +349,59 @@ final class Clock { var now = 100.0 }
     check(!startedLog.isEmpty, "unmuting restores sound effects")
     print("mute: clip stopped, effects, clips and music silent (also across an app switch); unmute restored them")
 
+    // MARK: Christmas look (1.0.1)
+    // Only players the music player owns: after the media-services reset the
+    // stand-in still lists the replaced (released in the app) player.
+    func owned() -> [AnimalPairsMusicTrack] {
+        music.playingTracks.filter { (music.player(of: $0)?.volume ?? 0) > 0.001 }.sorted { $0.rawValue < $1.rawValue }
+    }
+    music.setScene(.menus); advance(3)
+    music.setTheme(.christmas); advance(3)
+    check(owned() == [.christmasMenu], "Christmas look on Home: \(owned())")
+    music.setScene(.menus); advance(1)        // Setup shares the menus scene
+    check(owned() == [.christmasMenu], "choosing a board keeps the calm loop: \(owned())")
+    music.setScene(.game); advance(3)
+    check(owned() == [.christmasPlay] && music.playingTracks.count <= 2, "Christmas gameplay loop: \(owned())")
+    guard let xmas = music.player(of: .christmasPlay) else {
+        print("FAIL: no Christmas gameplay player"); print("SIMULATION FAILED"); return 1
+    }
+    xmas.currentTime = 52
+    for round in 0..<5 {
+        audio.appDidEnterBackground(); advance(1)
+        check(!xmas.isPlaying, "round \(round): Christmas music kept playing in the background")
+        audio.appDidBecomeActive(); advance(2)
+        check(xmas.isPlaying && music.player(of: .christmasPlay) === xmas, "round \(round): Christmas music did not resume")
+    }
+    check(abs(xmas.currentTime - 52) < 0.001, "resumed at the same position: \(xmas.currentTime)")
+    music.interruptionBegan(); advance(1)
+    music.interruptionEnded(shouldResume: true); advance(2)
+    check(owned() == [.christmasPlay], "after an interruption: \(owned())")
+    audio.musicEnabled = false; advance(2)
+    check(owned().isEmpty, "Music off silences the Christmas loop")
+    audio.musicEnabled = true; advance(2)
+    check(owned() == [.christmasPlay], "Music back on: \(owned())")
+    audio.isMuted = true; advance(3)
+    check(music.playingTracks.isEmpty, "muted: \(music.playingTracks)")
+    audio.isMuted = false; advance(3)
+    check(owned() == [.christmasPlay], "unmuted: \(owned())")
+    music.setScene(.results); advance(5)
+    check(owned() == [.celebration], "results keep music_celebration in the Christmas look: \(owned())")
+    music.setScene(.menus); advance(3)
+    check(owned() == [.christmasMenu], "back to the calm Christmas loop: \(owned())")
+    // Switching back to the everyday look restores the 1.0 music.
+    music.setTheme(.classic); advance(3)
+    check(owned() == [.playground], "everyday look: \(owned())")
+    music.setTheme(.christmas); advance(3)
+    // A Christmas file that cannot play falls back to the everyday loop.
+    failToPlay = ["music_christmas_play"]; failedPlays.removeAll()
+    music.setScene(.game); advance(3)
+    check(!music.availableTracks.contains(.christmasPlay), "a failing Christmas track is disabled")
+    check(owned() == [.playground], "falls back to the everyday loop: \(owned())")
+    failToPlay = []
+    music.setTheme(.classic); advance(3)
+    print("christmas: calm menu loop, playful game loop, 5 app switches at the same position, interruption, "
+          + "Music off/on, mute/unmute, results, back to everyday, failing-file fallback checked")
+
     print("music: Home loop resumed after 5 app switches at the same position; navigation, interruptions, "
           + "route loss, Music off, 20 animal-sound dips, failures and 500 random steps checked")
 

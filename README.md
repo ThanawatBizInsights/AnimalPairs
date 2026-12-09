@@ -14,8 +14,15 @@ failure screens, no ads, no accounts, and it works fully offline.
 * Unlimited gentle hints, VoiceOver, Dynamic Type and
   Reduce Motion support.
 
-> **Artwork status:** all 80 animal pictures are final supplied artwork — see
-> [ASSET_CHECKLIST.md](ASSET_CHECKLIST.md).
+* **Picture categories** (1.0.1): Animal Friends (the 80 pictures of 1.0),
+  Christmas (Santa), Music (violin) and Sports (football, golf).
+* **Christmas look** (1.0.1): optional snowy theme with Santa friends and
+  Christmas music, switched with the snowflake on Home or in Parents; off by
+  default, remembered, never switched automatically. See
+  [RELEASE_1.0.1.md](RELEASE_1.0.1.md).
+
+> **Artwork status:** all 100 animal pictures (80 everyday + 10 Santa + 10
+> violin) are final supplied artwork — see [ASSET_CHECKLIST.md](ASSET_CHECKLIST.md).
 
 ## Requirements
 

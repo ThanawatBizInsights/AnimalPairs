@@ -10,7 +10,7 @@ final class AppFlowTests: XCTestCase {
     func testBundledContentIsCompleteAndLoaded() {
         let model = AppTestSupport.makeModel()
         XCTAssertNil(model.contentError)
-        XCTAssertEqual(model.catalog.manifest.artworks.count, 80)
+        XCTAssertEqual(model.catalog.manifest.artworks.count, 100, "80 everyday pictures + 10 Santa + 10 violin")
         XCTAssertFalse(model.catalog.manifest.artworks.contains { $0.poseID == "stretch" }, "Stretch is retired")
         XCTAssertTrue(model.catalog.missingArtworks.isEmpty, "every manifest resource is in the asset catalog")
         XCTAssertTrue(model.catalog.manifest.placeholderArtworks.isEmpty, "no development placeholders")
@@ -352,4 +352,50 @@ final class AppFlowTests: XCTestCase {
     func testBundleShipsEnglishOnly() {
         XCTAssertEqual(Bundle.main.localizations.filter { $0 != "Base" }, ["en"])
     }
+
+    // MARK: 1.0.1 Christmas look and picture categories
+
+    func testChristmasLookIsRememberedBetweenLaunchesAndCanBeSwitchedOff() {
+        let defaults = AppTestSupport.isolatedDefaults()
+        let model = AppTestSupport.makeModel(defaults: defaults)
+        XCTAssertEqual(model.theme, .classic, "the everyday look is the default; nothing switches on by date")
+        model.setTheme(.christmas)
+        XCTAssertEqual(AppTestSupport.makeModel(defaults: defaults).theme, .christmas, "remembered after a relaunch")
+        model.toggleChristmasTheme()
+        XCTAssertEqual(model.theme, .classic)
+        XCTAssertEqual(AppTestSupport.makeModel(defaults: defaults).theme, .classic)
+    }
+
+    func testEveryChristmasImageIsInTheAssetCatalog() throws {
+        var names = ["xmas_bg_menu", "xmas_bg_board", "xmas_bg_results", "xmas_tree", "xmas_holly_corner"]
+        names += ["momo", "iris", "nori", "sprout", "mochi", "sunny", "maple", "clover", "rusty", "pebble"].map { "xmas_home_\($0)" }
+        for name in names {
+            let image = try XCTUnwrap(UIImage(named: name), "\(name) is missing")
+            XCTAssertGreaterThan(image.size.width, 100, name)
+        }
+        for name in ["xmas_tree", "xmas_holly_corner", "xmas_home_iris"] {
+            let alpha = UIImage(named: name)?.cgImage?.alphaInfo
+            XCTAssertTrue(alpha != CGImageAlphaInfo.none && alpha != .noneSkipLast && alpha != .noneSkipFirst,
+                          "\(name) keeps its transparency")
+        }
+    }
+
+    func testCategoriesOnTheFreeTier() throws {
+        let model = AppTestSupport.makeModel()
+        guard !model.purchases.isUnlocked else { throw XCTSkip("simulator already holds Full Game Unlock") }
+        for category in [ArtworkCategory.animals, .christmas, .music] {
+            for size in [BoardSize.six, .twelve] {
+                XCTAssertNoThrow(try model.startNewGame(GameConfiguration(mode: .classic, boardSize: size, category: category)))
+                let poses = Set(model.session?.state.tiles.compactMap { model.catalog.artwork($0.pairKey)?.poseID } ?? [])
+                XCTAssertTrue(poses.isSubset(of: category.poses), "\(category): \(poses)")
+                XCTAssertEqual(model.settings.lastConfiguration.category, category, "the category is remembered")
+            }
+        }
+        // Sports uses Full Game Unlock pictures: it shows the usual locked message.
+        XCTAssertThrowsError(try model.startNewGame(GameConfiguration(mode: .classic, boardSize: .six, category: .sports))) {
+            XCTAssertEqual($0 as? AppModel.StartError, .locked)
+        }
+        XCTAssertEqual(model.purchases.flowState, .idle, "no purchase sheet")
+    }
 }
+

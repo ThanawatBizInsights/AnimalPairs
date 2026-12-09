@@ -74,7 +74,7 @@ def main() -> int:
     for name in sorted(approved_music ^ indexed_music):
         problems.append(f"music track {name} is not both approved and in music_tracks.json")
     swift_music = (ROOT / "Packages/AnimalPairsKit/Sources/AnimalPairsCore/Audio/Music.swift").read_text()
-    for name in sorted(set(re.findall(r'= "(music_[a-z]+)"', swift_music)) - approved_music):
+    for name in sorted(set(re.findall(r'= "(music_[a-z_]+)"', swift_music)) - approved_music):
         problems.append(f"AnimalPairsMusicTrack {name} has no approved, bundled file")
     missing_clips = sorted(s["name"] for s in sounds if s.get("kind") == "animal_clip" and s["status"] != "approved")
 

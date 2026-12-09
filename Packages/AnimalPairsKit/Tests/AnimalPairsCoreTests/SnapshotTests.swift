@@ -221,13 +221,21 @@ final class SnapshotTests: XCTestCase {
     /// A board dealt while Stretch existed, saved, then restored with a
     /// catalogue that no longer has it.
     private func savedRoundWithStretch(_ mode: GameMode, seed: UInt64) throws -> (RoundSnapshot, Set<PairKey>) {
-        let old = Fixtures.manifest(poses: ["signature", "play", "nap", "stretch"])
+        // Today's decks only deal a category's current poses, so the old
+        // board is dealt with a stand-in pose ("cooking") that is then renamed
+        // to the retired "stretch", as an older version would have saved it.
+        let old = Fixtures.manifest(poses: ["signature", "play", "nap", "cooking"])
         var rng = SeededGenerator(seed: seed)
         var tiles: [Tile] = []
-        repeat {   // deal until a Stretch picture is on the board
+        repeat {   // deal until a stand-in picture is on the board
             tiles = try DeckBuilder.makeBoard(configuration: GameConfiguration(mode: mode, boardSize: .twelve),
                                               catalog: Fixtures.catalog(old), policy: Fixtures.full, using: &rng)
-        } while !tiles.contains { $0.pairKey.rawValue.hasSuffix(".stretch") }
+        } while !tiles.contains { $0.pairKey.rawValue.hasSuffix(".cooking") }
+        tiles = tiles.map { tile in
+            guard tile.pairKey.rawValue.hasSuffix(".cooking") else { return tile }
+            let renamed = tile.pairKey.rawValue.replacingOccurrences(of: ".cooking", with: ".stretch")
+            return Tile(id: tile.id, pairKey: PairKey(rawValue: renamed), face: tile.face)
+        }
         var state = RoundState(configuration: GameConfiguration(mode: mode, boardSize: .twelve), tiles: tiles)
         // Match the Stretch pair, so a matched retired pair must stay matched.
         // (A board may hold Stretch pictures of two animals: match one pair.)

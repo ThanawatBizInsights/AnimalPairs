@@ -25,4 +25,26 @@ final class MusicPolicyTests: XCTestCase {
                                                  otherAudioPlaying: b.3, heldAfterRouteLoss: b.4), "\(b)")
         }
     }
+
+    func testChristmasLookTracks() {
+        XCTAssertEqual(MusicPolicy.track(for: .menus, theme: .christmas), .christmasMenu)
+        XCTAssertEqual(MusicPolicy.track(for: .game, theme: .christmas), .christmasPlay)
+        XCTAssertEqual(MusicPolicy.track(for: .results, theme: .christmas), .celebration)
+        XCTAssertEqual(MusicPolicy.track(for: .parents, theme: .christmas), .meadow)
+        XCTAssertNil(MusicPolicy.track(for: .silent, theme: .christmas))
+        // The everyday look is exactly version 1.0.
+        for scene in [MusicScene.menus, .game, .results, .parents, .silent] {
+            XCTAssertEqual(MusicPolicy.track(for: scene, theme: .classic), MusicPolicy.track(for: scene))
+        }
+    }
+
+    func testMissingChristmasTrackFallsBackToTheEverydayLoop() {
+        let all = Set(AnimalPairsMusicTrack.allCases)
+        XCTAssertEqual(MusicPolicy.track(for: .game, theme: .christmas, available: all), .christmasPlay)
+        let everydayOnly = all.subtracting([.christmasMenu, .christmasPlay])
+        XCTAssertEqual(MusicPolicy.track(for: .menus, theme: .christmas, available: everydayOnly), .playground)
+        XCTAssertEqual(MusicPolicy.track(for: .game, theme: .christmas, available: everydayOnly), .playground)
+        XCTAssertNil(MusicPolicy.track(for: .menus, theme: .christmas, available: []))
+    }
 }
+

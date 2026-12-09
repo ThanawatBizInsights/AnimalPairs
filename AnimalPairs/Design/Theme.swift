@@ -1,3 +1,4 @@
+import AnimalPairsCore
 import SwiftUI
 
 /// Warm, soft palette taken from the reference sheet. Text colours keep
@@ -17,6 +18,32 @@ enum Palette {
     static let brownSoft = Color(red: 0.420, green: 0.282, blue: 0.212)    // #6B4836 secondary text
     static let honey = Color(red: 0.949, green: 0.702, blue: 0.239)        // #F2B33D hint glow
     static let shadow = Color(red: 0.494, green: 0.341, blue: 0.231).opacity(0.18)
+
+    // Christmas look (1.0.1): pale blue sky, sage and muted red, matched to
+    // the supplied snowy backgrounds. Brown text stays on light fills only:
+    // brown on berry is 6.4:1, on frost 11:1, on sage 8.2:1, on snow 12:1; the
+    // darkest sky in the backgrounds (#BAD5F2) still gives brown text 8:1 and brownSoft 5.3:1.
+    static let frost = Color(red: 0.918, green: 0.953, blue: 0.980)        // #EAF3FA sky
+    static let frostDeep = Color(red: 0.839, green: 0.902, blue: 0.949)    // #D6E6F2
+    static let snow = Color(red: 0.984, green: 0.992, blue: 1.000)         // #FBFDFF panels
+    static let sage = Color(red: 0.765, green: 0.851, blue: 0.753)         // #C3D9C0
+    static let sageDeep = Color(red: 0.369, green: 0.498, blue: 0.353)     // #5E7F5A edges
+    static let berry = Color(red: 0.937, green: 0.663, blue: 0.639)        // #EFA9A3 buttons
+    static let berryDeep = Color(red: 0.710, green: 0.322, blue: 0.310)    // #B5524F button edge
+}
+
+/// The look chosen in the app (classic or Christmas). Set once at the root
+/// from `AppModel.theme`; only colours and backgrounds read it — never the
+/// cards' faces, matching or access rules.
+private struct AppThemeKey: EnvironmentKey {
+    static let defaultValue: AppTheme = .classic
+}
+
+extension EnvironmentValues {
+    var appTheme: AppTheme {
+        get { self[AppThemeKey.self] }
+        set { self[AppThemeKey.self] = newValue }
+    }
 }
 
 enum Metrics {
@@ -38,6 +65,7 @@ struct PillowButtonStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.appTheme) private var theme
 
     func makeBody(configuration: Configuration) -> some View {
         let fill = fillColor
@@ -62,18 +90,23 @@ struct PillowButtonStyle: ButtonStyle {
     }
 
     private var fillColor: Color {
-        switch kind {
-        case .primary: Palette.peach
-        case .secondary: Palette.cream
-        case .mint: Palette.mint
+        switch (kind, theme) {
+        case (.primary, .classic): Palette.peach
+        case (.primary, .christmas): Palette.berry
+        case (.secondary, .classic): Palette.cream
+        case (.secondary, .christmas): Palette.snow
+        case (.mint, .classic): Palette.mint
+        case (.mint, .christmas): Palette.sage
         }
     }
 
     private var edgeColor: Color {
-        switch kind {
-        case .primary: Palette.peachDeep
-        case .secondary: Palette.lavenderDeep
-        case .mint: Palette.mintDeep
+        switch (kind, theme) {
+        case (.primary, .classic): Palette.peachDeep
+        case (.primary, .christmas): Palette.berryDeep
+        case (.secondary, .classic): Palette.lavenderDeep
+        case (.secondary, .christmas): Palette.sageDeep
+        case (.mint, _): Palette.mintDeep
         }
     }
 }
@@ -84,6 +117,7 @@ struct RoundIconButton: View {
     let label: String
     var tint: Color = Palette.cream
     let action: () -> Void
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
         Button(action: action) {
@@ -92,7 +126,7 @@ struct RoundIconButton: View {
                 .foregroundStyle(Palette.brown)
                 .frame(width: Metrics.touchTarget, height: Metrics.touchTarget)
                 .background(Circle().fill(tint).shadow(color: Palette.shadow, radius: 5, y: 3))
-                .overlay(Circle().strokeBorder(Palette.lavenderDeep.opacity(0.4), lineWidth: 2))
+                .overlay(Circle().strokeBorder((theme == .christmas ? Palette.sageDeep : Palette.lavenderDeep).opacity(0.4), lineWidth: 2))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -120,15 +154,62 @@ struct WarmBackground: View {
     }
 }
 
+/// The snowy painted backgrounds of the Christmas look. Each is a supplied
+/// opaque 3:4 painting, aspect-filled (never stretched) over a pale-sky
+/// gradient. On the game board the supplied plush tree stands in the lower
+/// corner at 50 % opacity: it sits behind the board, and the cards are opaque,
+/// so their contrast is unchanged.
+struct ChristmasBackdrop: View {
+    enum Place: Equatable { case menu, board, results }
+    let place: Place
+
+    private var imageName: String {
+        switch place {
+        case .menu: "xmas_bg_menu"
+        case .board: "xmas_bg_board"
+        case .results: "xmas_bg_results"
+        }
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .bottomTrailing) {
+                LinearGradient(colors: [Palette.frost, Palette.snow], startPoint: .top, endPoint: .bottom)
+                Image(imageName)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fill)
+                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .clipped()
+                if place == .board {
+                    Image("xmas_tree")
+                        .resizable()
+                        .interpolation(.high)
+                        .aspectRatio(contentMode: .fit)
+                        .frame(height: min(proxy.size.height * 0.6, proxy.size.width * 0.75))
+                        .opacity(0.5)
+                        .padding(.trailing, proxy.size.width * 0.03)
+                        .padding(.bottom, proxy.size.height * 0.02)
+                }
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+}
+
 /// Rounded panel used for dialogs and sections.
 struct Panel<Content: View>: View {
     @ViewBuilder var content: Content
+    @Environment(\.appTheme) private var theme
     var body: some View {
         content
             .padding(24)
             .background(
                 RoundedRectangle(cornerRadius: 32, style: .continuous)
-                    .fill(Palette.cream)
+                    .fill(theme == .christmas ? Palette.snow : Palette.cream)
                     .shadow(color: Palette.shadow, radius: 16, y: 8)
             )
     }

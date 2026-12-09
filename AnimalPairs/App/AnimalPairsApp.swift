@@ -22,7 +22,7 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            WarmBackground()
+            background
             switch model.route {
             case .opening:
                 OpeningVideoView().transition(.opacity)
@@ -43,8 +43,32 @@ struct RootView: View {
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: model.route)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: model.theme)
         .foregroundStyle(Palette.brown)
         .fontDesign(.rounded)
-        .tint(Palette.peachDeep)
+        .tint(model.theme == .christmas ? Palette.berryDeep : Palette.peachDeep)
+        .environment(\.appTheme, model.theme)
+    }
+
+    /// The everyday warm background, or the snowy painting for this screen in
+    /// the Christmas look. The painting cross-fades when the screen changes.
+    @ViewBuilder private var background: some View {
+        switch model.theme {
+        case .classic:
+            WarmBackground()
+        case .christmas:
+            let place = christmasPlace
+            ChristmasBackdrop(place: place)
+                .id(place)
+                .transition(.opacity)
+        }
+    }
+
+    private var christmasPlace: ChristmasBackdrop.Place {
+        switch model.route {
+        case .game: .board
+        case .results: .results
+        case .opening, .home, .setup, .parentGate, .parents: .menu
+        }
     }
 }

@@ -98,3 +98,22 @@ No earlier or corrected versions of these 30 existed in the project, so nothing 
 ## Retired: Stretch
 
 The 10 `<animal>_stretch.png` sources were moved to `Retired/` when Stretch was removed from the game. They are not used by the app.
+
+## Christmas (Santa costume) and Music (violin) — supplied 9 Dec 2026
+
+From `Christmas.zip` and `Violin.zip` (every image 1254 × 1254 RGBA with transparent edges; identities checked against each animal's signature picture).
+
+| Animal | Santa (`<animal>_santa.png`) | Violin (`<animal>_violin.png`) |
+| --- | --- | --- |
+| momo | Momo in a Santa costume-11.png | Momo the Golden Puppy Violinist-8.png |
+| iris | Iris in a festive Santa costume-9.png | Lavender kitten playing violin-9.png |
+| nori | Nori's festive Santa outfit-1.png | Nori the Violin-Playing Baby Elephant-1.png |
+| sprout | Sprout dressed as Santa-8.png | Sprout the plush dinosaur violinist-10.png |
+| mochi | Mochi’s Christmas Santa Costume-4.png | Mochi the Plush Rabbit Plays Violin-3.png |
+| sunny | Sunny in a Santa Costume-2.png | Sunny’s little violin serenade-4.png |
+| maple | Maple’s cozy Santa costume-5.png | Maple the Violin-Playing Plush Bear-2.png |
+| clover | Clover in a Santa Costume-7.png | Clover the Violin-Playing Baby Turtle-7.png |
+| rusty | Rusty in a festive Santa outfit-3.png | Rusty Red Panda Violinist-5.png |
+| pebble | Pebble's festive Santa outfit-6.png | Pebble Penguin Playing Violin-6.png |
+
+`Christmas.zip` held two Rusty Santa pictures, the same pose with small hat differences (≈5 % pixel difference). `Rusty in a festive Santa outfit-3.png` is used; `Rusty’s festive Santa outfit-10.png` is kept unused as `Alternates/rusty_santa_alternate.png`.

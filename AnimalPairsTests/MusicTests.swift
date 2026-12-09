@@ -7,7 +7,7 @@ import XCTest
 /// real decoder, one track per screen and the switches.
 @MainActor
 final class MusicAppTests: XCTestCase {
-    func testAllFourLoopsAreBundledLoadAndHaveTheirExactLength() throws {
+    func testEveryLoopIsBundledLoadsAndHasItsExactLength() throws {
         let indexURL = try XCTUnwrap(Bundle.main.url(forResource: "music_tracks", withExtension: "json"))
         let index = try JSONSerialization.jsonObject(with: Data(contentsOf: indexURL)) as? [String: Any]
         let tracks = try XCTUnwrap(index?["tracks"] as? [String: [String: Any]])
@@ -145,4 +145,24 @@ final class MusicAppTests: XCTestCase {
         model.goHome()
         XCTAssertEqual(music.wantedTrack, .playground)
     }
+
+    func testChristmasLookPlaysItsOwnLoopsAndSwitchesBack() {
+        let model = AppTestSupport.makeModel()
+        model.start()
+        let music = model.audio.music
+        XCTAssertEqual(music.wantedTrack, .playground)
+        model.setTheme(.christmas)
+        XCTAssertEqual(music.wantedTrack, .christmasMenu, "calm loop on Home")
+        model.goToSetup()
+        XCTAssertEqual(music.wantedTrack, .christmasMenu, "and while choosing a board")
+        XCTAssertNoThrow(try model.startNewGame(GameConfiguration(mode: .classic, boardSize: .six, category: .christmas)))
+        XCTAssertEqual(music.wantedTrack, .christmasPlay, "playful loop while playing")
+        model.setMusicEnabled(false)
+        XCTAssertNil(music.wantedTrack, "the Music switch still rules")
+        model.setMusicEnabled(true)
+        XCTAssertEqual(music.wantedTrack, .christmasPlay)
+        model.setTheme(.classic)
+        XCTAssertEqual(music.wantedTrack, .playground, "back to the everyday music")
+    }
 }
+

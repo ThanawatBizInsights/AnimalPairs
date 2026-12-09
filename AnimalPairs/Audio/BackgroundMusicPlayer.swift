@@ -54,6 +54,8 @@ final class BackgroundMusicPlayer {
     /// The track that is playing, or paused and resumable (position kept).
     private(set) var currentTrack: AnimalPairsMusicTrack?
     private(set) var scene: MusicScene = .silent
+    /// The look the player chose; picks the Christmas loops when it is on.
+    private(set) var theme: AppTheme = .classic
     var enabled: Bool {
         didSet {
             guard enabled != oldValue else { return }
@@ -92,8 +94,8 @@ final class BackgroundMusicPlayer {
 
     /// The track that should be heard now, if any.
     var wantedTrack: AnimalPairsMusicTrack? {
-        guard isAudible, let track = MusicPolicy.track(for: scene), availableTracks.contains(track) else { return nil }
-        return track
+        guard isAudible else { return nil }
+        return MusicPolicy.track(for: scene, theme: theme, available: availableTracks)
     }
 
     /// Tracks whose player is currently playing (more than one only while a
@@ -115,6 +117,14 @@ final class BackgroundMusicPlayer {
             heldAfterInterruption = false
         }
         scene = newScene
+        update(fade: Self.fadeOut)
+    }
+
+    /// Switching the look changes the loop on screens whose track differs
+    /// (with the usual cross-fade); other screens keep playing undisturbed.
+    func setTheme(_ newTheme: AppTheme) {
+        guard newTheme != theme else { return }
+        theme = newTheme
         update(fade: Self.fadeOut)
     }
 
@@ -234,7 +244,7 @@ final class BackgroundMusicPlayer {
                 resume(current)
                 return
             }
-            if enabled, MusicPolicy.track(for: scene) == current {
+            if enabled, MusicPolicy.track(for: scene, theme: theme, available: availableTracks) == current {
                 pause(current, fade: fade)       // blocked for now: keep the position
                 return
             }
@@ -262,14 +272,14 @@ final class BackgroundMusicPlayer {
             session.activate { [weak self] in self?.update(fade: Self.fadeOut) }
             return
         }
-        guard let player = player(for: track) else { return }
+        guard let player = player(for: track) else { return fallBackIfDisabled(track) }
         stopWork[track]?.cancel()
         stopWork[track] = nil
         currentTrack = track
         if !player.isPlaying {
             player.currentTime = 0
             player.volume = 0
-            guard start(player, track: track) else { return }
+            guard start(player, track: track) else { return fallBackIfDisabled(track) }
         }
         player.setVolume(targetVolume, fadeDuration: Self.fadeIn)
         AudioDebugLog.note("music started: \(track.rawValue)")
@@ -294,7 +304,7 @@ final class BackgroundMusicPlayer {
             return
         }
         player.volume = 0
-        guard start(player, track: track) else { return }
+        guard start(player, track: track) else { return fallBackIfDisabled(track) }
         player.setVolume(targetVolume, fadeDuration: Self.fadeIn)
         AudioDebugLog.note("music resumed: \(track.rawValue) at \(positionText)")
     }
@@ -370,6 +380,15 @@ final class BackgroundMusicPlayer {
             markFailed(track)
             return nil
         }
+    }
+
+    /// After a track is disabled, asks again which track belongs here: a
+    /// Christmas loop that cannot play falls back to the everyday loop
+    /// (`MusicPolicy.track(for:theme:available:)`). Each failure removes one
+    /// track for this launch, so this always ends.
+    private func fallBackIfDisabled(_ track: AnimalPairsMusicTrack) {
+        guard failedTracks.contains(track), currentTrack == nil else { return }
+        update(fade: 0)
     }
 
     private func markFailed(_ track: AnimalPairsMusicTrack) {

@@ -11,6 +11,7 @@ struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.appTheme) private var theme
     @State private var isVisible = false
 
     private let spec = HomeLayoutSpec.shared
@@ -20,7 +21,11 @@ struct HomeView: View {
     var body: some View {
         ZStack {
             if let spec {
-                HomeBackdrop(spec: spec, animating: animating)
+                // In the Christmas look RootView already shows the snowy menu
+                // painting, so the playground backdrop is left out.
+                if theme == .classic {
+                    HomeBackdrop(spec: spec, animating: animating)
+                }
                 GeometryReader { proxy in
                     if let layout = spec.layout(for: proxy.size) {
                         let geometry = HomeGeometry(size: proxy.size, layout: layout, spec: spec)
@@ -57,6 +62,7 @@ private struct HomeStage: View {
     /// nil = still (Reduce Motion, hidden or inactive).
     let time: TimeInterval?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appTheme) private var theme
     /// The animal giving a little hop after being tapped.
     @State private var hopping: String?
 
@@ -65,7 +71,9 @@ private struct HomeStage: View {
             ForEach(geometry.drawOrder, id: \.self) { id in
                 if let frame = geometry.characterFrame(id) {
                     let wobble = time.flatMap { t in spec.motion[id].map { Wobble.at(time: t, motion: $0) } } ?? .still
-                    Image("home_\(id)")
+                    // Santa versions in the Christmas look: same layout, same
+                    // feet anchor (checked by home_layout.py --theme christmas).
+                    Image(theme == .christmas ? "xmas_home_\(id)" : "home_\(id)")
                         .resizable()
                         .interpolation(.high)
                         .aspectRatio(contentMode: .fit)   // never stretched
@@ -113,9 +121,11 @@ private struct PlayButton: View {
     let size: CGSize
     let pulse: CGFloat
     @Environment(AppModel.self) private var model
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
         let t = model.localizer
+        let christmas = theme == .christmas
         Button {
             model.goToSetup()
         } label: {
@@ -128,8 +138,8 @@ private struct PlayButton: View {
                 .frame(width: size.width, height: size.height)
                 .background {
                     Capsule()
-                        .fill(Palette.peach)
-                        .overlay(Capsule().strokeBorder(Palette.peachDeep, lineWidth: 3))
+                        .fill(christmas ? Palette.berry : Palette.peach)
+                        .overlay(Capsule().strokeBorder(christmas ? Palette.berryDeep : Palette.peachDeep, lineWidth: 3))
                         .shadow(color: Palette.shadow, radius: 8, y: 5)
                 }
                 .contentShape(Capsule())
@@ -152,6 +162,16 @@ private struct HomeTopBar: View {
         let soundOn = model.isAnySoundOn
         HStack(spacing: 12) {
             Spacer(minLength: 0)
+            // The Christmas look on or off (remembered between launches). Its
+            // place is checked by Tools/home/home_layout.py ("Look").
+            let christmas = model.theme == .christmas
+            // Same snowflake either way; a sage fill shows the look is on.
+            RoundIconButton(systemImage: "snowflake",
+                            label: christmas ? t["theme.christmas.on"] : t["theme.christmas.off"],
+                            tint: christmas ? Palette.sage : Palette.cream) {
+                model.toggleChristmasTheme()
+            }
+            .accessibilityHint(Text(t["theme.christmas.hint"]))
             // All game sound: music and sound effects together.
             RoundIconButton(systemImage: soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill",
                             label: soundOn ? t["board.sound.on"] : t["board.sound.off"]) {

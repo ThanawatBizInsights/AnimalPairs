@@ -111,6 +111,17 @@
         }
       }
     },
+    "art.clover.santa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clover the turtle, dressed as Santa"
+          }
+        }
+      }
+    },
     "art.clover.signature": {
       "extractionState": "manual",
       "localizations": {
@@ -118,6 +129,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Clover the turtle, walking with a smile"
+          }
+        }
+      }
+    },
+    "art.clover.violin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clover the turtle, playing the violin"
           }
         }
       }
@@ -199,6 +221,17 @@
         }
       }
     },
+    "art.iris.santa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iris the kitten, dressed as Santa"
+          }
+        }
+      }
+    },
     "art.iris.signature": {
       "extractionState": "manual",
       "localizations": {
@@ -206,6 +239,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Iris the kitten, sitting with tail curled"
+          }
+        }
+      }
+    },
+    "art.iris.violin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iris the kitten, playing the violin"
           }
         }
       }
@@ -287,6 +331,17 @@
         }
       }
     },
+    "art.maple.santa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maple the bear cub, dressed as Santa"
+          }
+        }
+      }
+    },
     "art.maple.signature": {
       "extractionState": "manual",
       "localizations": {
@@ -294,6 +349,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Maple the bear, sitting with paws down"
+          }
+        }
+      }
+    },
+    "art.maple.violin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maple the bear cub, playing the violin"
           }
         }
       }
@@ -375,6 +441,17 @@
         }
       }
     },
+    "art.mochi.santa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mochi the bunny, dressed as Santa"
+          }
+        }
+      }
+    },
     "art.mochi.signature": {
       "extractionState": "manual",
       "localizations": {
@@ -382,6 +459,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mochi the rabbit, sitting with paws together"
+          }
+        }
+      }
+    },
+    "art.mochi.violin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mochi the bunny, playing the violin"
           }
         }
       }
@@ -463,6 +551,17 @@
         }
       }
     },
+    "art.momo.santa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Momo the puppy, dressed as Santa"
+          }
+        }
+      }
+    },
     "art.momo.signature": {
       "extractionState": "manual",
       "localizations": {
@@ -470,6 +569,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Momo the puppy, sitting with one paw up"
+          }
+        }
+      }
+    },
+    "art.momo.violin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Momo the puppy, playing the violin"
           }
         }
       }
@@ -551,6 +661,17 @@
         }
       }
     },
+    "art.nori.santa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nori the elephant, dressed as Santa"
+          }
+        }
+      }
+    },
     "art.nori.signature": {
       "extractionState": "manual",
       "localizations": {
@@ -558,6 +679,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nori the elephant, standing with trunk raised"
+          }
+        }
+      }
+    },
+    "art.nori.violin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nori the elephant, playing the violin"
           }
         }
       }
@@ -639,6 +771,17 @@
         }
       }
     },
+    "art.pebble.santa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pebble the penguin, dressed as Santa"
+          }
+        }
+      }
+    },
     "art.pebble.signature": {
       "extractionState": "manual",
       "localizations": {
@@ -646,6 +789,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pebble the penguin, waving one flipper"
+          }
+        }
+      }
+    },
+    "art.pebble.violin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pebble the penguin, playing the violin"
           }
         }
       }
@@ -727,6 +881,17 @@
         }
       }
     },
+    "art.rusty.santa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rusty the red panda, dressed as Santa"
+          }
+        }
+      }
+    },
     "art.rusty.signature": {
       "extractionState": "manual",
       "localizations": {
@@ -734,6 +899,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rusty the red panda, stretching in a playful bow"
+          }
+        }
+      }
+    },
+    "art.rusty.violin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rusty the red panda, playing the violin"
           }
         }
       }
@@ -815,6 +991,17 @@
         }
       }
     },
+    "art.sprout.santa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprout the dinosaur, dressed as Santa"
+          }
+        }
+      }
+    },
     "art.sprout.signature": {
       "extractionState": "manual",
       "localizations": {
@@ -822,6 +1009,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sprout the dinosaur, standing and smiling"
+          }
+        }
+      }
+    },
+    "art.sprout.violin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprout the dinosaur, playing the violin"
           }
         }
       }
@@ -903,6 +1101,17 @@
         }
       }
     },
+    "art.sunny.santa": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunny the duckling, dressed as Santa"
+          }
+        }
+      }
+    },
     "art.sunny.signature": {
       "extractionState": "manual",
       "localizations": {
@@ -910,6 +1119,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sunny the duckling, standing with wings open"
+          }
+        }
+      }
+    },
+    "art.sunny.violin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunny the duckling, playing the violin"
           }
         }
       }
@@ -1075,6 +1295,94 @@
           "stringUnit": {
             "state": "translated",
             "value": "Picture"
+          }
+        }
+      }
+    },
+    "category.animals": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Animal Friends"
+          }
+        }
+      }
+    },
+    "category.animals.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everyday pictures"
+          }
+        }
+      }
+    },
+    "category.christmas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Christmas"
+          }
+        }
+      }
+    },
+    "category.christmas.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Friends dressed as Santa"
+          }
+        }
+      }
+    },
+    "category.music": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music"
+          }
+        }
+      }
+    },
+    "category.music.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Friends playing the violin"
+          }
+        }
+      }
+    },
+    "category.sports": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sports"
+          }
+        }
+      }
+    },
+    "category.sports.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Football and golf"
           }
         }
       }
@@ -2009,7 +2317,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The speaker button on the home screen and the game board turns music and sound effects on or off together. Use these switches to choose them separately. The Ring/Silent switch silences all of the game’s sounds."
+            "value": "The speaker button on the home screen and the game board mutes or unmutes all sound at once and keeps these choices. Use these switches to choose music, sound effects and voice separately. The Ring/Silent switch silences all of the game’s sounds."
           }
         }
       }
@@ -2065,6 +2373,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Terms of Use"
+          }
+        }
+      }
+    },
+    "parents.theme.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snowy backgrounds, the friends in Santa costumes on the home screen and Christmas music. Switch it off any time; the choice is remembered."
           }
         }
       }
@@ -2454,6 +2773,17 @@
         }
       }
     },
+    "setup.category": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which pictures?"
+          }
+        }
+      }
+    },
     "setup.error.content": {
       "extractionState": "manual",
       "localizations": {
@@ -2461,6 +2791,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "This board can't be made with the pictures on this device."
+          }
+        }
+      }
+    },
+    "setup.exactPose.companions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Exact Pose, everyday pictures join in too, so look closely at each friend."
+          }
+        }
+      }
+    },
+    "setup.example.a11y.classic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example: two %@ cards make a pair."
+          }
+        }
+      }
+    },
+    "setup.example.a11y.exactPose": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Example: two identical %@ pictures make a pair. A different picture of the same animal is not a pair."
+          }
+        }
+      }
+    },
+    "setup.example.notPair": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not a pair"
+          }
+        }
+      }
+    },
+    "setup.example.pair": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A pair"
           }
         }
       }
@@ -2538,6 +2923,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Let's set up!"
+          }
+        }
+      }
+    },
+    "theme.christmas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Christmas look"
+          }
+        }
+      }
+    },
+    "theme.christmas.hint": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switches between the snowy Christmas look and the everyday look."
+          }
+        }
+      }
+    },
+    "theme.christmas.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Christmas look off"
+          }
+        }
+      }
+    },
+    "theme.christmas.on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Christmas look on"
           }
         }
       }

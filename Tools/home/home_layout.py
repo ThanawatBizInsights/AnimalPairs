@@ -8,6 +8,7 @@ approximations.
 
     python3 Tools/home/home_layout.py --check            # collision / safe-area check, all devices
     python3 Tools/home/home_layout.py --render OUT_DIR   # PNG previews (+ *_boxes.png with motion envelopes)
+    add --theme christmas to check / render the Christmas look (Santa characters, snowy backdrop)
 
 The check expands every character by its full wobble envelope (rotation about
 the feet, bob and scale) and fails if any two characters touch, a character
@@ -121,14 +122,26 @@ class Layout:
         right = self.x0 + self.w - pad
         settings = (right - size, y0, right, y0 + size)
         sound = (right - 2 * size - 12, y0, right - size - 12, y0 + size)
-        return [("Settings", settings), ("Sound", sound)]
+        # 1.0.1: the Christmas-look switch sits left of Sound (HomeTopBar).
+        look = (right - 3 * size - 24, y0, right - 2 * size - 24, y0 + size)
+        return [("Settings", settings), ("Sound", sound), ("Look", look)]
+
+
+THEME = "classic"
+
+
+def character_png(cid: str) -> Path:
+    """The Home layer for one friend in the current look (matches HomeView)."""
+    if THEME == "christmas":
+        return ART / f"Christmas/xmas_home_{cid}.imageset/xmas_home_{cid}.png"
+    return ART / f"Home/home_{cid}.imageset/home_{cid}.png"
 
 
 def load() -> tuple[dict, dict[str, float]]:
     spec = json.loads(SPEC.read_text())
     aspects = {}
     for cid in spec["motion"]:
-        with Image.open(ART / f"Home/home_{cid}.imageset/home_{cid}.png") as im:
+        with Image.open(character_png(cid)) as im:
             aspects[cid] = im.width / im.height
     return spec, aspects
 
@@ -245,12 +258,19 @@ def render(spec: dict, aspects: dict[str, float], out: Path) -> list[Path]:
         lay = Layout(spec, device, aspects)
         W, H = int(device.width * SCALE), int(device.height * SCALE)
         img = Image.new("RGBA", (W, H))
-        top, bot = hex_rgba(spec["colors"]["cream"]), hex_rgba(spec["colors"]["creamDeep"])
-        grad = ImageDraw.Draw(img)
-        for y in range(H):
-            t = y / H
-            grad.line([(0, y), (W, y)], fill=tuple(int(top[i] * (1 - t) + bot[i] * t) for i in range(3)) + (255,))
-        draw_decor(img, spec, lay.layout, device)
+        if THEME == "christmas":
+            # Aspect-fill, centred, like ChristmasBackdrop in Theme.swift.
+            bg = Image.open(ART / "Christmas/xmas_bg_menu.imageset/xmas_bg_menu.jpg").convert("RGBA")
+            s = max(W / bg.width, H / bg.height)
+            bg = bg.resize((math.ceil(bg.width * s), math.ceil(bg.height * s)), Image.LANCZOS)
+            img.alpha_composite(bg, ((W - bg.width) // 2, (H - bg.height) // 2))
+        else:
+            top, bot = hex_rgba(spec["colors"]["cream"]), hex_rgba(spec["colors"]["creamDeep"])
+            grad = ImageDraw.Draw(img)
+            for y in range(H):
+                t = y / H
+                grad.line([(0, y), (W, y)], fill=tuple(int(top[i] * (1 - t) + bot[i] * t) for i in range(3)) + (255,))
+            draw_decor(img, spec, lay.layout, device)
 
         def box(r: Rect) -> tuple[int, int, int, int]:
             return tuple(int(v * SCALE) for v in r)  # type: ignore[return-value]
@@ -258,7 +278,7 @@ def render(spec: dict, aspects: dict[str, float], out: Path) -> list[Path]:
         # Back rows first so nearer characters overlap correctly (sorted by feet).
         for cid in sorted(spec["motion"], key=lambda c: lay.layout["characters"][c]["bottom"]):
             x0, y0, x1, y1 = box(lay.character(cid))
-            art = Image.open(ART / f"Home/home_{cid}.imageset/home_{cid}.png").convert("RGBA")
+            art = Image.open(character_png(cid)).convert("RGBA")
             art = art.resize((max(1, x1 - x0), max(1, y1 - y0)), Image.LANCZOS)
             img.alpha_composite(art, (x0, y0))
         tx0, ty0, tx1, ty1 = box(lay.title())
@@ -278,7 +298,7 @@ def render(spec: dict, aspects: dict[str, float], out: Path) -> list[Path]:
         for name, r in lay.controls():
             x0, y0, x1, y1 = box(r)
             d.ellipse((x0, y0, x1, y1), fill=(255, 253, 248, 255), outline=(157, 137, 206, 120), width=SCALE)
-            icon = "♪" if name == "Sound" else "⚙"
+            icon = {"Sound": "♪", "Settings": "⚙"}.get(name, "❄")
             fi = font(int((y1 - y0) * 0.45))
             iw = d.textlength(icon, font=fi)
             d.text(((x0 + x1) / 2 - iw / 2, y0 + (y1 - y0) * 0.22), icon, font=fi, fill=(74, 46, 33, 255))
@@ -289,6 +309,8 @@ def render(spec: dict, aspects: dict[str, float], out: Path) -> list[Path]:
             d.rectangle((0, H - device.bottom * SCALE, W, H), fill=(40, 30, 60, 40))
             d.rounded_rectangle((W / 2 - 70 * SCALE, H - 12 * SCALE, W / 2 + 70 * SCALE, H - 7 * SCALE), radius=3 * SCALE, fill=(20, 20, 20, 160))
         slug = device.name.lower().replace(" ", "_").replace("(", "").replace(")", "").replace("-", "")
+        if THEME != "classic":
+            slug = f"{THEME}_{slug}"
         path = out / f"home_{slug}.png"
         img.convert("RGB").save(path, optimize=True)
         written.append(path)
@@ -309,7 +331,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--render", type=Path)
+    parser.add_argument("--theme", choices=["classic", "christmas"], default="classic")
     args = parser.parse_args()
+    global THEME
+    THEME = args.theme
     spec, aspects = load()
     status = 0
     if args.check or not args.render:
@@ -317,6 +342,7 @@ def main() -> int:
         for device in DEVICES:
             lay = Layout(spec, device, aspects)
             print(f"{device.name:<34} {device.width:.0f}x{device.height:.0f} pt  safe {lay.w:.0f}x{lay.h:.0f}  layout {lay.kind}")
+        print(f"theme: {THEME}")
         print("\n".join(problems) if problems else "Home layout OK: no collisions (with wobble), controls clear, inside safe areas")
         status = 1 if problems else 0
     if args.render:

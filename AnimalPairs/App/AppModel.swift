@@ -75,6 +75,7 @@ final class AppModel {
         audio = AudioManager(isEnabled: settings.soundEnabled, voiceEnabled: settings.voiceEnabled,
                              musicEnabled: settings.musicEnabled, sessionController: audioSession)
         audio.isMuted = settings.allSoundMuted
+        audio.music.setTheme(settings.theme)
 
         if let history {
             self.history = history
@@ -125,6 +126,22 @@ final class AppModel {
     }
 
     // MARK: Settings
+
+    /// The chosen look (remembered). Switching it changes backgrounds, Home's
+    /// friends and the menu and game music; cards, matching rules, purchases
+    /// and progress are untouched.
+    var theme: AppTheme { settings.theme }
+
+    func setTheme(_ newTheme: AppTheme) {
+        guard newTheme != settings.theme else { return }
+        settings.theme = newTheme
+        audio.music.setTheme(newTheme)
+    }
+
+    func toggleChristmasTheme() {
+        audio.play(.buttonTap)
+        setTheme(settings.theme == .christmas ? .classic : .christmas)
+    }
 
     /// The saved "Sound effects" setting (persisted by SettingsStore).
     /// Turning a switch on in Parents also lifts the speaker-button mute, so
@@ -222,6 +239,9 @@ final class AppModel {
 
     func startNewGame(_ configuration: GameConfiguration, startCueDelay: TimeInterval = 0) throws {
         guard policy.isAvailable(configuration) else { throw StartError.locked }
+        // Sports pictures are part of Full Game Unlock: a free player can't
+        // start (or "play again") a Sports board.
+        guard catalog.isPlayable(configuration.category, for: policy) else { throw StartError.locked }
         audio.cancelPending()   // e.g. the Results jingle when tapping Play again
         var generator = SystemRandomNumberGenerator()
         let tiles: [Tile]

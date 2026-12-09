@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "manifestVersion": "2026.11.3",
+  "manifestVersion": "2026.12.1",
   "characters": [
     {
       "id": "momo",
@@ -940,6 +940,206 @@
       "resourceName": "pebble_cooking",
       "accessibilityKey": "art.pebble.cooking",
       "tier": "premium",
+      "status": "final"
+    },
+    {
+      "assetID": "momo.santa",
+      "characterID": "momo",
+      "poseID": "santa",
+      "version": 1,
+      "resourceName": "momo_santa",
+      "accessibilityKey": "art.momo.santa",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "iris.santa",
+      "characterID": "iris",
+      "poseID": "santa",
+      "version": 1,
+      "resourceName": "iris_santa",
+      "accessibilityKey": "art.iris.santa",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "nori.santa",
+      "characterID": "nori",
+      "poseID": "santa",
+      "version": 1,
+      "resourceName": "nori_santa",
+      "accessibilityKey": "art.nori.santa",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "sprout.santa",
+      "characterID": "sprout",
+      "poseID": "santa",
+      "version": 1,
+      "resourceName": "sprout_santa",
+      "accessibilityKey": "art.sprout.santa",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "mochi.santa",
+      "characterID": "mochi",
+      "poseID": "santa",
+      "version": 1,
+      "resourceName": "mochi_santa",
+      "accessibilityKey": "art.mochi.santa",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "sunny.santa",
+      "characterID": "sunny",
+      "poseID": "santa",
+      "version": 1,
+      "resourceName": "sunny_santa",
+      "accessibilityKey": "art.sunny.santa",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "maple.santa",
+      "characterID": "maple",
+      "poseID": "santa",
+      "version": 1,
+      "resourceName": "maple_santa",
+      "accessibilityKey": "art.maple.santa",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "clover.santa",
+      "characterID": "clover",
+      "poseID": "santa",
+      "version": 1,
+      "resourceName": "clover_santa",
+      "accessibilityKey": "art.clover.santa",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "rusty.santa",
+      "characterID": "rusty",
+      "poseID": "santa",
+      "version": 1,
+      "resourceName": "rusty_santa",
+      "accessibilityKey": "art.rusty.santa",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "pebble.santa",
+      "characterID": "pebble",
+      "poseID": "santa",
+      "version": 1,
+      "resourceName": "pebble_santa",
+      "accessibilityKey": "art.pebble.santa",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "momo.violin",
+      "characterID": "momo",
+      "poseID": "violin",
+      "version": 1,
+      "resourceName": "momo_violin",
+      "accessibilityKey": "art.momo.violin",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "iris.violin",
+      "characterID": "iris",
+      "poseID": "violin",
+      "version": 1,
+      "resourceName": "iris_violin",
+      "accessibilityKey": "art.iris.violin",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "nori.violin",
+      "characterID": "nori",
+      "poseID": "violin",
+      "version": 1,
+      "resourceName": "nori_violin",
+      "accessibilityKey": "art.nori.violin",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "sprout.violin",
+      "characterID": "sprout",
+      "poseID": "violin",
+      "version": 1,
+      "resourceName": "sprout_violin",
+      "accessibilityKey": "art.sprout.violin",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "mochi.violin",
+      "characterID": "mochi",
+      "poseID": "violin",
+      "version": 1,
+      "resourceName": "mochi_violin",
+      "accessibilityKey": "art.mochi.violin",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "sunny.violin",
+      "characterID": "sunny",
+      "poseID": "violin",
+      "version": 1,
+      "resourceName": "sunny_violin",
+      "accessibilityKey": "art.sunny.violin",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "maple.violin",
+      "characterID": "maple",
+      "poseID": "violin",
+      "version": 1,
+      "resourceName": "maple_violin",
+      "accessibilityKey": "art.maple.violin",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "clover.violin",
+      "characterID": "clover",
+      "poseID": "violin",
+      "version": 1,
+      "resourceName": "clover_violin",
+      "accessibilityKey": "art.clover.violin",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "rusty.violin",
+      "characterID": "rusty",
+      "poseID": "violin",
+      "version": 1,
+      "resourceName": "rusty_violin",
+      "accessibilityKey": "art.rusty.violin",
+      "tier": "free",
+      "status": "final"
+    },
+    {
+      "assetID": "pebble.violin",
+      "characterID": "pebble",
+      "poseID": "violin",
+      "version": 1,
+      "resourceName": "pebble_violin",
+      "accessibilityKey": "art.pebble.violin",
+      "tier": "free",
       "status": "final"
     }
   ]

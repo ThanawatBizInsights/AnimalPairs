@@ -53,7 +53,7 @@ public enum DeckBuilder {
         using generator: inout G
     ) throws -> [Tile] {
         guard policy.isAvailable(configuration) else { throw DeckBuilderError.configurationLocked(configuration) }
-        let artworks = catalog.playableArtworks(for: policy)
+        let artworks = catalog.playableArtworks(for: policy, category: configuration.category, mode: configuration.mode)
         let selection = try selectArtworks(for: configuration, from: artworks,
                                            characters: catalog.manifest.characters, using: &generator)
         return makeTiles(for: selection.map(\.assetID), using: &generator)
