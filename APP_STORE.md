@@ -28,6 +28,8 @@ was renamed on 23 Nov 2026. The website repository's branch
 to the same page on `https://littlesnowyowl.com`. Until it is deployed
 (`cd legacy-redirect && npx wrangler deploy`), those older builds' links
 return 404. Current builds use the `littlesnowyowl.com` URLs above.
+Checked 9 Dec 2026: the redirect Worker is still not deployed, so both old
+links return 404; both `littlesnowyowl.com` links above return 200.
 
 ## App Store Connect: the in-app purchase
 
