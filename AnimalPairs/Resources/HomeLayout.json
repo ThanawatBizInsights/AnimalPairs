@@ -505,5 +505,147 @@
     "mint": "D5EEDF",
     "white": "FFFFFF"
   },
-  "decorNote": "Decor uses fractions of the full screen (it may extend under the status bar and home indicator). Sizes are fractions of min(screen width, height). Drift is in points."
+  "decorNote": "Decor uses fractions of the full screen (it may extend under the status bar and home indicator). Sizes are fractions of min(screen width, height). Drift is in points.",
+  "christmasWordmarkAspect": 3.912,
+  "christmasLayouts": {
+    "wide": {
+      "title": {
+        "cx": 0.5,
+        "cy": 0.13,
+        "widthFraction": 0.44,
+        "maxHeightFraction": 0.2
+      },
+      "play": {
+        "cx": 0.5,
+        "cy": 0.885,
+        "width": 330,
+        "height": 88
+      },
+      "characters": {
+        "maple": {
+          "cx": 0.064,
+          "bottom": 0.5,
+          "height": 0.17
+        },
+        "sprout": {
+          "cx": 0.17,
+          "bottom": 0.5,
+          "height": 0.17
+        },
+        "mochi": {
+          "cx": 0.271,
+          "bottom": 0.5,
+          "height": 0.17
+        },
+        "pebble": {
+          "cx": 0.072,
+          "bottom": 0.77,
+          "height": 0.19
+        },
+        "momo": {
+          "cx": 0.225,
+          "bottom": 0.77,
+          "height": 0.19
+        },
+        "iris": {
+          "cx": 0.5,
+          "bottom": 0.74,
+          "height": 0.34
+        },
+        "nori": {
+          "cx": 0.72,
+          "bottom": 0.5,
+          "height": 0.17
+        },
+        "sunny": {
+          "cx": 0.847,
+          "bottom": 0.5,
+          "height": 0.17
+        },
+        "rusty": {
+          "cx": 0.716,
+          "bottom": 0.77,
+          "height": 0.19
+        },
+        "clover": {
+          "cx": 0.877,
+          "bottom": 0.77,
+          "height": 0.19
+        }
+      },
+      "decor": []
+    },
+    "tall": {
+      "title": {
+        "cx": 0.5,
+        "cy": 0.085,
+        "widthFraction": 0.92,
+        "maxHeightFraction": 0.14
+      },
+      "controls": {
+        "cx": 0.5,
+        "cy": 0.215
+      },
+      "play": {
+        "cx": 0.5,
+        "cy": 0.905,
+        "width": 270,
+        "height": 82
+      },
+      "characters": {
+        "maple": {
+          "cx": 0.1,
+          "bottom": 0.4,
+          "height": 0.1
+        },
+        "sprout": {
+          "cx": 0.3,
+          "bottom": 0.4,
+          "height": 0.1
+        },
+        "nori": {
+          "cx": 0.5,
+          "bottom": 0.4,
+          "height": 0.1
+        },
+        "mochi": {
+          "cx": 0.7,
+          "bottom": 0.4,
+          "height": 0.1
+        },
+        "sunny": {
+          "cx": 0.9,
+          "bottom": 0.4,
+          "height": 0.1
+        },
+        "iris": {
+          "cx": 0.5,
+          "bottom": 0.665,
+          "height": 0.22
+        },
+        "pebble": {
+          "cx": 0.12,
+          "bottom": 0.81,
+          "height": 0.1
+        },
+        "momo": {
+          "cx": 0.37,
+          "bottom": 0.81,
+          "height": 0.1
+        },
+        "rusty": {
+          "cx": 0.63,
+          "bottom": 0.81,
+          "height": 0.1
+        },
+        "clover": {
+          "cx": 0.88,
+          "bottom": 0.81,
+          "height": 0.1
+        }
+      },
+      "decor": []
+    }
+  },
+  "christmasAbout": "Christmas look (1.0.1), from the supplied mockups (Design/Reference/Supplied/Christmas/Mockups). Same fields as 'layouts'; 'controls' (optional) centres the snowflake, sound and settings buttons at cx, cy instead of the top-right bar. Decor is the painted background, so the list is empty."
 }

@@ -1,3 +1,4 @@
+import AnimalPairsCore
 import SwiftUI
 
 /// Decoded `Resources/HomeLayout.json`. The same file drives
@@ -19,16 +20,23 @@ struct HomeLayoutSpec: Decodable {
         let colors: [String]?
         let flags: Int?
     }
+    /// Centre of the Look / Sound / Settings row when it sits on the stage
+    /// (Christmas portrait) instead of the top-right corner.
+    struct Controls: Decodable { let cx, cy: CGFloat }
     struct Layout: Decodable {
         let title: Title
         let play: Play
         let characters: [String: Placement]
         let decor: [Decor]
+        let controls: Controls?
     }
 
     let wordmarkAspect: CGFloat
     let topBar: TopBar
     let layouts: [String: Layout]
+    /// 1.0.1 Christmas look: its own Home arrangement and snowy wordmark.
+    let christmasLayouts: [String: Layout]?
+    let christmasWordmarkAspect: CGFloat?
     let motion: [String: Motion]
     let playPulse: Pulse
     let colors: [String: String]
@@ -43,8 +51,14 @@ struct HomeLayoutSpec: Decodable {
     }()
 
     /// "wide" when the safe area is wider than tall (iPad landscape), else "tall".
-    func layout(for size: CGSize) -> Layout? {
-        layouts[size.width > size.height ? "wide" : "tall"]
+    func layout(for size: CGSize, theme: AppTheme = .classic) -> Layout? {
+        let key = size.width > size.height ? "wide" : "tall"
+        if theme == .christmas, let layout = christmasLayouts?[key] { return layout }
+        return layouts[key]
+    }
+
+    func wordmarkAspect(for theme: AppTheme) -> CGFloat {
+        theme == .christmas ? (christmasWordmarkAspect ?? wordmarkAspect) : wordmarkAspect
     }
 
     func color(_ name: String?, opacity: Double = 1) -> Color {
@@ -59,6 +73,7 @@ struct HomeGeometry {
     let size: CGSize          // safe-area size
     let layout: HomeLayoutSpec.Layout
     let spec: HomeLayoutSpec
+    var theme: AppTheme = .classic
 
     func characterFrame(_ id: String) -> (center: CGPoint, height: CGFloat)? {
         guard let p = layout.characters[id] else { return nil }
@@ -68,8 +83,9 @@ struct HomeGeometry {
 
     var titleSize: CGSize {
         let t = layout.title
-        let width = min(t.widthFraction * size.width, t.maxHeightFraction * size.height * spec.wordmarkAspect)
-        return CGSize(width: width, height: width / spec.wordmarkAspect)
+        let aspect = spec.wordmarkAspect(for: theme)
+        let width = min(t.widthFraction * size.width, t.maxHeightFraction * size.height * aspect)
+        return CGSize(width: width, height: width / aspect)
     }
 
     var titleCenter: CGPoint { CGPoint(x: layout.title.cx * size.width, y: layout.title.cy * size.height) }

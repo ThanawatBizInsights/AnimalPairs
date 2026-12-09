@@ -367,13 +367,13 @@ final class AppFlowTests: XCTestCase {
     }
 
     func testEveryChristmasImageIsInTheAssetCatalog() throws {
-        var names = ["xmas_bg_menu", "xmas_bg_board", "xmas_bg_results", "xmas_tree", "xmas_holly_corner"]
+        var names = ["xmas_bg_menu_tall", "xmas_bg_menu_wide", "xmas_wordmark", "xmas_bg_board", "xmas_bg_results", "xmas_tree", "xmas_holly_corner"]
         names += ["momo", "iris", "nori", "sprout", "mochi", "sunny", "maple", "clover", "rusty", "pebble"].map { "xmas_home_\($0)" }
         for name in names {
             let image = try XCTUnwrap(UIImage(named: name), "\(name) is missing")
             XCTAssertGreaterThan(image.size.width, 100, name)
         }
-        for name in ["xmas_tree", "xmas_holly_corner", "xmas_home_iris"] {
+        for name in ["xmas_tree", "xmas_holly_corner", "xmas_home_iris", "xmas_wordmark"] {
             let alpha = UIImage(named: name)?.cgImage?.alphaInfo
             XCTAssertTrue(alpha != CGImageAlphaInfo.none && alpha != .noneSkipLast && alpha != .noneSkipFirst,
                           "\(name) keeps its transparency")

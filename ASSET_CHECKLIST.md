@@ -64,7 +64,8 @@ Status of every artwork slot in `AnimalPairs/Resources/ArtworkManifest.json` (ma
 |---|---|---|
 | 10 Santa pictures (`<animal>.santa`, tier free) | `Assets.xcassets/Artwork/<animal>_santa` from `Design/Reference/Supplied/<animal>_santa.png` | **final**, supplied (Christmas.zip) |
 | 10 violin pictures (`<animal>.violin`, tier free) | `Assets.xcassets/Artwork/<animal>_violin` from `Design/Reference/Supplied/<animal>_violin.png` | **final**, supplied (Violin.zip) |
-| Christmas backgrounds `xmas_bg_menu/board/results` (JPEG) | `Assets.xcassets/Christmas` from `Design/Reference/Supplied/Christmas/bg_*.png` | **final**, supplied |
+| Christmas backgrounds `xmas_bg_menu_tall/menu_wide/board/results` (JPEG) | `Assets.xcassets/Christmas` from `Design/Reference/Supplied/Christmas/bg_*.png` | **final**, supplied |
+| Christmas wordmark `xmas_wordmark` (PNG) | `Assets.xcassets/Christmas` from `Design/Reference/Supplied/Christmas/wordmark.png` | **final**, supplied |
 | Plush tree `xmas_tree` (shown at 50 %), holly corner `xmas_holly_corner` | `Assets.xcassets/Christmas` | **final**, supplied |
 | Santa Home characters `xmas_home_<animal>` | `Assets.xcassets/Christmas`, built by `Tools/artwork/build_christmas_theme.py` | **final**, supplied |
 | Christmas music `music_christmas_menu`, `music_christmas_play` | `AnimalPairs/Resources/Music/*.caf` | generated (ElevenLabs Eleven Music), bundled for testing; **listen before release** |

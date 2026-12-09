@@ -1,3 +1,4 @@
+import AnimalPairsCore
 import SwiftUI
 import UIKit
 import XCTest
@@ -35,6 +36,27 @@ final class HomeScreenTests: XCTestCase {
         XCTAssertTrue(spec.layout(for: CGSize(width: 1180, height: 776))?.characters.count == 10)
         XCTAssertEqual(spec.layout(for: CGSize(width: 1180, height: 776))?.play.width, spec.layouts["wide"]?.play.width)
         XCTAssertEqual(spec.layout(for: CGSize(width: 393, height: 759))?.play.width, spec.layouts["tall"]?.play.width)
+    }
+
+    func testChristmasHomeHasItsOwnLayoutsWithEveryFriend() throws {
+        let spec = try spec()
+        let christmas = try XCTUnwrap(spec.christmasLayouts)
+        for name in ["wide", "tall"] {
+            let layout = try XCTUnwrap(christmas[name], name)
+            XCTAssertEqual(Set(layout.characters.keys), Set(HomeLayoutSpec.characterIDs), name)
+            let iris = try XCTUnwrap(layout.characters["iris"])
+            XCTAssertEqual(iris.cx, 0.5, accuracy: 0.001, name)
+            for (id, other) in layout.characters where id != "iris" {
+                XCTAssertGreaterThan(iris.height, other.height, "Iris is the largest in Christmas \(name)")
+            }
+        }
+        let wide = CGSize(width: 1180, height: 776), tall = CGSize(width: 393, height: 759)
+        XCTAssertEqual(spec.layout(for: tall, theme: .christmas)?.play.cy, christmas["tall"]?.play.cy)
+        XCTAssertNotNil(spec.layout(for: tall, theme: .christmas)?.controls, "portrait: buttons under the wordmark")
+        XCTAssertNil(spec.layout(for: wide, theme: .christmas)?.controls, "landscape: buttons top-right")
+        XCTAssertNil(spec.layout(for: tall)?.controls, "the everyday look keeps its top-right buttons")
+        XCTAssertEqual(spec.wordmarkAspect(for: .christmas), try XCTUnwrap(spec.christmasWordmarkAspect))
+        XCTAssertEqual(spec.wordmarkAspect(for: .classic), spec.wordmarkAspect)
     }
 
     func testEveryHomeLayerAndTheWordmarkAreBundled() {

@@ -4,7 +4,8 @@ import SwiftUI
 /// Home screen: the ten friends as separate transparent PNG layers around Iris,
 /// the native Animal Pairs wordmark, a large Play button and the top controls.
 /// Layout comes from Resources/HomeLayout.json ("wide" for iPad landscape,
-/// "tall" for iPhone and iPad portrait). Every animal has its own staggered,
+/// "tall" for iPhone and iPad portrait; the Christmas look has its own pair in
+/// "christmasLayouts"). Every animal has its own staggered,
 /// feet-anchored wobble; animation stops when the screen is hidden or the app
 /// is inactive, and Reduce Motion shows a still layout.
 struct HomeView: View {
@@ -27,8 +28,8 @@ struct HomeView: View {
                     HomeBackdrop(spec: spec, animating: animating)
                 }
                 GeometryReader { proxy in
-                    if let layout = spec.layout(for: proxy.size) {
-                        let geometry = HomeGeometry(size: proxy.size, layout: layout, spec: spec)
+                    if let layout = spec.layout(for: proxy.size, theme: theme) {
+                        let geometry = HomeGeometry(size: proxy.size, layout: layout, spec: spec, theme: theme)
                         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !animating)) { context in
                             HomeStage(geometry: geometry, spec: spec,
                                       time: animating ? context.date.timeIntervalSinceReferenceDate : nil)
@@ -121,11 +122,9 @@ private struct PlayButton: View {
     let size: CGSize
     let pulse: CGFloat
     @Environment(AppModel.self) private var model
-    @Environment(\.appTheme) private var theme
 
     var body: some View {
         let t = model.localizer
-        let christmas = theme == .christmas
         Button {
             model.goToSetup()
         } label: {
@@ -138,8 +137,9 @@ private struct PlayButton: View {
                 .frame(width: size.width, height: size.height)
                 .background {
                     Capsule()
-                        .fill(christmas ? Palette.berry : Palette.peach)
-                        .overlay(Capsule().strokeBorder(christmas ? Palette.berryDeep : Palette.peachDeep, lineWidth: 3))
+                        // Peach in both looks (as in the Christmas Home mockups).
+                        .fill(Palette.peach)
+                        .overlay(Capsule().strokeBorder(Palette.peachDeep, lineWidth: 3))
                         .shadow(color: Palette.shadow, radius: 8, y: 5)
                 }
                 .contentShape(Capsule())
@@ -151,24 +151,43 @@ private struct PlayButton: View {
     }
 }
 
-/// Sound and Settings in the top-right corner — always above the stage.
+/// Look, Sound and Settings — always above the stage. Top-right by default;
+/// a layout with "controls" (Christmas portrait) centres the row on the stage
+/// instead, in safe-area fractions checked by Tools/home/home_layout.py.
 private struct HomeTopBar: View {
     let spec: HomeLayoutSpec?
     @Environment(AppModel.self) private var model
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
-        let t = model.localizer
         let bar = spec?.topBar
+        GeometryReader { proxy in
+            if let controls = spec?.layout(for: proxy.size, theme: theme)?.controls {
+                buttons
+                    .fixedSize()
+                    .position(x: controls.cx * proxy.size.width, y: controls.cy * proxy.size.height)
+            } else {
+                HStack(spacing: 12) {
+                    Spacer(minLength: 0)
+                    buttons
+                }
+                .padding(.horizontal, bar?.padding ?? 16)
+                .frame(height: bar?.height ?? 76)
+                .frame(maxHeight: .infinity, alignment: .top)
+            }
+        }
+    }
+
+    private var buttons: some View {
+        let t = model.localizer
         let soundOn = model.isAnySoundOn
-        HStack(spacing: 12) {
-            Spacer(minLength: 0)
+        let christmas = model.theme == .christmas
+        return HStack(spacing: 12) {
             // The Christmas look on or off (remembered between launches). Its
-            // place is checked by Tools/home/home_layout.py ("Look").
-            let christmas = model.theme == .christmas
-            // Same snowflake either way; a sage fill shows the look is on.
+            // place is checked by Tools/home/home_layout.py ("Look"). Same
+            // cream snowflake either way; VoiceOver says whether it is on.
             RoundIconButton(systemImage: "snowflake",
-                            label: christmas ? t["theme.christmas.on"] : t["theme.christmas.off"],
-                            tint: christmas ? Palette.sage : Palette.cream) {
+                            label: christmas ? t["theme.christmas.on"] : t["theme.christmas.off"]) {
                 model.toggleChristmasTheme()
             }
             .accessibilityHint(Text(t["theme.christmas.hint"]))
@@ -183,9 +202,6 @@ private struct HomeTopBar: View {
             }
             .accessibilityHint(Text(t["home.parents.hint"]))
         }
-        .padding(.horizontal, bar?.padding ?? 16)
-        .frame(height: bar?.height ?? 76)
-        .frame(maxHeight: .infinity, alignment: .top)
     }
 }
 

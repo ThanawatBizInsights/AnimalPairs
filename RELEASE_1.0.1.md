@@ -51,11 +51,17 @@ workflow's start condition is limited to `claude/animal-pairs-ipad-game-w6w7n5`
   survives relaunch. **There is no automatic seasonal switch and no end date**:
   it stays exactly as the player leaves it.
 * Christmas look:
-  * the snowy painted backgrounds: menu backdrop on Home, Setup, the grown-ups' check and Parents;
+  * the snowy painted backgrounds: menu backdrop on Home, Setup, the grown-ups' check and Parents
+    (a portrait and a landscape painting, picked by screen shape);
     the holiday meadow on the game board and pause; the winter background on results;
-  * the ten friends in Santa costumes on Home, on the same layout (collision check passed on
-    all five reference devices with the extra button);
-  * pale-blue/sage/muted-red buttons and panels;
+  * Home follows the supplied mockups (`Design/Reference/Supplied/Christmas/Mockups/`): the snowy
+    wordmark; the ten friends in Santa costumes, five above and four below a big Iris in portrait,
+    and two clusters either side of Iris in landscape; a peach Play button. In portrait, the
+    snowflake, sound and settings buttons sit in a row under the wordmark. In landscape they stay
+    top-right. The layouts are `christmasLayouts` in `HomeLayout.json`, and the collision check
+    passed on all five reference devices;
+  * the round buttons keep their cream fill and lavender edge, and the Home Play button stays
+    peach, as in the mockups. Other buttons and panels use pale blue, sage and muted red;
   * on the board, the supplied plush tree stands in the lower corner at **50 % opacity** behind the
     cards. Cards are opaque and unchanged, so their contrast is unchanged;
   * results use frosted holly corners and snowflake confetti;
@@ -124,7 +130,10 @@ and Violin.zip did); the fixes above are based on the code.
   with fully transparent edges; all ten identities were checked against the
   signature art. The 80 existing image sets are unchanged.
 * Theme images: `Tools/artwork/build_christmas_theme.py`:
-  * backgrounds as JPEG q85 (1086×1448);
+  * backgrounds as JPEG q85: board and results 1086×1448; menu 940×1672 (portrait,
+    `xmas_bg_menu_tall`) and 1672×941 (landscape, `xmas_bg_menu_wide`), supplied with the
+    Home mockups. The first 3:4 menu painting is kept as `bg_menu_3x4_unused.png` and is not in the app;
+  * the snowy wordmark `xmas_wordmark` (trimmed PNG, 1600×409);
   * tree, holly corner and Santa Home characters as trimmed PNGs.
 
 ## 5. Christmas music (ElevenLabs Eleven Music)
@@ -197,6 +206,20 @@ git log --oneline -3                        # top: the 1.0.1 commit; below it 36
 
 This only creates a local branch; nothing is pushed anywhere.
 
+Later updates come as small bundles that hold only the new commits. Each one is applied the same way,
+on top of the branch you already have:
+
+```sh
+git checkout christmas-1.0.1
+git bundle verify ~/Downloads/<update>.bundle
+git pull --ff-only ~/Downloads/<update>.bundle christmas-1.0.1
+```
+
+Updates so far:
+* `animal-pairs-1.0.1-icon-update.bundle`: the new app icon;
+* `animal-pairs-1.0.1-christmas-home.bundle`: the Christmas Home from your mockups, with the snowy
+  wordmark and the portrait and landscape menu paintings.
+
 Run it:
 1. Open **`AnimalPairs.xcodeproj`** in Xcode 16+.
 2. Choose the **AnimalPairs** scheme and your iPhone or iPad (or a simulator).
@@ -212,7 +235,8 @@ Run it:
   - [ ] Home, Setup, game, pause, results and Parents look exactly like 1.0;
   - [ ] the music is the 1.0 music.
 - [ ] Tap the **snowflake** on Home:
-  - [ ] the Christmas look and Santa friends appear;
+  - [ ] the Christmas look, the snowy wordmark and Santa friends appear, arranged as in the mockups
+        (portrait: buttons under the wordmark; iPad landscape: buttons top-right);
   - [ ] the calm Christmas music plays;
   - [ ] quit and relaunch: it is still on.
 - [ ] Switch it off with the snowflake and with Parents → Settings → Christmas look; both stay in sync.

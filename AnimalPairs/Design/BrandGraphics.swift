@@ -15,9 +15,11 @@ enum BrandGraphic {
 /// The "Animal Pairs" wordmark; VoiceOver reads the app name as a heading.
 struct Wordmark: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
-        Image(BrandGraphic.wordmark)
+        // The Christmas look has a snowy wordmark (xmas_wordmark).
+        Image(theme == .christmas ? "xmas_wordmark" : BrandGraphic.wordmark)
             .resizable()
             .interpolation(.high)
             .scaledToFit()

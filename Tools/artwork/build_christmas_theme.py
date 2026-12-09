@@ -4,14 +4,16 @@
 Run from the repository root: ``python3 Tools/artwork/build_christmas_theme.py``
 
 Sources (supplied art, never redrawn):
-  Design/Reference/Supplied/Christmas/bg_menu.png     -> xmas_bg_menu     (Home, Setup, Parents)
+  Design/Reference/Supplied/Christmas/bg_menu_tall.png -> xmas_bg_menu_tall (Home, Setup, Parents; portrait)
+  Design/Reference/Supplied/Christmas/bg_menu_wide.png -> xmas_bg_menu_wide (the same screens; landscape)
+  Design/Reference/Supplied/Christmas/wordmark.png    -> xmas_wordmark    (snowy title on Home)
   Design/Reference/Supplied/Christmas/bg_board.png    -> xmas_bg_board    (game board, pause)
   Design/Reference/Supplied/Christmas/bg_results.png  -> xmas_bg_results  (results)
   Design/Reference/Supplied/Christmas/tree.png        -> xmas_tree        (shown at 50 % opacity)
   Design/Reference/Supplied/Christmas/Decorations/holly_corner.png -> xmas_holly_corner
   Design/Reference/Supplied/<id>_santa.png            -> xmas_home_<id>   (Home characters)
 
-The three backgrounds are opaque 3:4 paintings, so they are stored as JPEG
+The backgrounds are opaque paintings (9:16, 16:9 and 3:4), so they are stored as JPEG
 (quality 85) at their supplied size to keep the download small. The tree, the
 holly corner and the Home characters keep their alpha: they are cleaned like
 the card art (``clean_rgba``), trimmed to their visible pixels and scaled down
@@ -35,7 +37,10 @@ SOURCE = SUPPLIED / "Christmas"
 CATALOG = ROOT / "AnimalPairs/Assets.xcassets/Christmas"
 ASPECTS = ROOT / "Tools/home/home_characters_christmas.json"
 IDS = ["momo", "iris", "nori", "sprout", "mochi", "sunny", "maple", "clover", "rusty", "pebble"]
-BACKGROUNDS = {"xmas_bg_menu": "bg_menu.png", "xmas_bg_board": "bg_board.png", "xmas_bg_results": "bg_results.png"}
+BACKGROUNDS = {"xmas_bg_menu_tall": "bg_menu_tall.png", "xmas_bg_menu_wide": "bg_menu_wide.png",
+               "xmas_bg_board": "bg_board.png", "xmas_bg_results": "bg_results.png"}
+RETIRED = ["xmas_bg_menu"]   # the first 3:4 menu backdrop, replaced by the tall/wide pair
+WORDMARK_MAX_SIDE = 1600     # as the everyday wordmark
 HOME_MAX_SIDE = 1024
 TREE_MAX_SIDE = 1024
 DECOR_MAX_SIDE = 640
@@ -64,6 +69,12 @@ def trimmed(path: Path, max_side: int) -> Image.Image:
 
 def main() -> None:
     CATALOG.mkdir(parents=True, exist_ok=True)
+    for name in RETIRED:
+        folder = CATALOG / f"{name}.imageset"
+        if folder.is_dir():
+            for f in folder.iterdir():
+                f.unlink()
+            folder.rmdir()
     (CATALOG / "Contents.json").write_text(json.dumps({"info": {"author": "xcode", "version": 1}}, indent=2) + "\n")
 
     for name, source in BACKGROUNDS.items():
@@ -73,11 +84,12 @@ def main() -> None:
         print(f"{name}: {image.size}  {out.stat().st_size // 1024} KB")
 
     for name, source, side in (("xmas_tree", SOURCE / "tree.png", TREE_MAX_SIDE),
-                               ("xmas_holly_corner", SOURCE / "Decorations/holly_corner.png", DECOR_MAX_SIDE)):
+                               ("xmas_holly_corner", SOURCE / "Decorations/holly_corner.png", DECOR_MAX_SIDE),
+                               ("xmas_wordmark", SOURCE / "wordmark.png", WORDMARK_MAX_SIDE)):
         image = trimmed(source, side)
         out = write_set(name, f"{name}.png")
         image.save(out, optimize=True)
-        print(f"{name}: {image.size}  {out.stat().st_size // 1024} KB")
+        print(f"{name}: {image.size}  aspect {image.width / image.height:.4f}  {out.stat().st_size // 1024} KB")
 
     aspects = {}
     for cid in IDS:

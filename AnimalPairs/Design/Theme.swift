@@ -126,7 +126,8 @@ struct RoundIconButton: View {
                 .foregroundStyle(Palette.brown)
                 .frame(width: Metrics.touchTarget, height: Metrics.touchTarget)
                 .background(Circle().fill(tint).shadow(color: Palette.shadow, radius: 5, y: 3))
-                .overlay(Circle().strokeBorder((theme == .christmas ? Palette.sageDeep : Palette.lavenderDeep).opacity(0.4), lineWidth: 2))
+                // Lavender edge in both looks (as in the Christmas Home mockups).
+                .overlay(Circle().strokeBorder(Palette.lavenderDeep.opacity(0.4), lineWidth: 2))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -163,9 +164,10 @@ struct ChristmasBackdrop: View {
     enum Place: Equatable { case menu, board, results }
     let place: Place
 
-    private var imageName: String {
+    /// The menu painting comes in a portrait and a landscape version.
+    private func imageName(for size: CGSize) -> String {
         switch place {
-        case .menu: "xmas_bg_menu"
+        case .menu: size.width > size.height ? "xmas_bg_menu_wide" : "xmas_bg_menu_tall"
         case .board: "xmas_bg_board"
         case .results: "xmas_bg_results"
         }
@@ -175,7 +177,7 @@ struct ChristmasBackdrop: View {
         GeometryReader { proxy in
             ZStack(alignment: .bottomTrailing) {
                 LinearGradient(colors: [Palette.frost, Palette.snow], startPoint: .top, endPoint: .bottom)
-                Image(imageName)
+                Image(imageName(for: proxy.size))
                     .resizable()
                     .interpolation(.high)
                     .aspectRatio(contentMode: .fill)

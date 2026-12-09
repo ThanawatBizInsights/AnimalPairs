@@ -75,7 +75,9 @@ class Layout:
         self.w = device.width - device.left - device.right
         self.h = device.height - device.top - device.bottom
         self.kind = "wide" if self.w > self.h else "tall"
-        self.layout = spec["layouts"][self.kind]
+        layouts = spec["christmasLayouts"] if THEME == "christmas" else spec["layouts"]
+        self.layout = layouts[self.kind]
+        self.wordmark_aspect = spec["christmasWordmarkAspect"] if THEME == "christmas" else spec["wordmarkAspect"]
 
     @property
     def safe(self) -> Rect:
@@ -100,7 +102,7 @@ class Layout:
 
     def title(self) -> Rect:
         t = self.layout["title"]
-        aspect = self.spec["wordmarkAspect"]
+        aspect = self.wordmark_aspect
         width = min(t["widthFraction"] * self.w, t["maxHeightFraction"] * self.h * aspect)
         height = width / aspect
         cx, cy = self.x0 + t["cx"] * self.w, self.y0 + t["cy"] * self.h
@@ -120,6 +122,14 @@ class Layout:
         pad, size = bar["padding"], bar["controlSize"]
         y0 = self.y0 + (bar["height"] - size) / 2
         right = self.x0 + self.w - pad
+        if "controls" in self.layout:   # a centred row (Christmas portrait): Look, Sound, Settings
+            c = self.layout["controls"]
+            cx, cy = self.x0 + c["cx"] * self.w, self.y0 + c["cy"] * self.h
+            row = 3 * size + 2 * 12
+            x = cx - row / 2
+            look, sound, settings = ((x + i * (size + 12), cy - size / 2, x + i * (size + 12) + size, cy + size / 2)
+                                     for i in range(3))
+            return [("Settings", settings), ("Sound", sound), ("Look", look)]
         settings = (right - size, y0, right, y0 + size)
         sound = (right - 2 * size - 12, y0, right - size - 12, y0 + size)
         # 1.0.1: the Christmas-look switch sits left of Sound (HomeTopBar).
@@ -253,14 +263,16 @@ def draw_decor(img: Image.Image, spec: dict, layout: dict, device: Device) -> No
 def render(spec: dict, aspects: dict[str, float], out: Path) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
     written = []
-    wordmark = Image.open(ART / "UI/brand_wordmark.imageset/brand_wordmark.png").convert("RGBA")
+    wordmark = Image.open(ART / ("Christmas/xmas_wordmark.imageset/xmas_wordmark.png" if THEME == "christmas"
+                                 else "UI/brand_wordmark.imageset/brand_wordmark.png")).convert("RGBA")
     for device in DEVICES:
         lay = Layout(spec, device, aspects)
         W, H = int(device.width * SCALE), int(device.height * SCALE)
         img = Image.new("RGBA", (W, H))
         if THEME == "christmas":
             # Aspect-fill, centred, like ChristmasBackdrop in Theme.swift.
-            bg = Image.open(ART / "Christmas/xmas_bg_menu.imageset/xmas_bg_menu.jpg").convert("RGBA")
+            name = "xmas_bg_menu_wide" if W > H else "xmas_bg_menu_tall"   # by screen shape, like ChristmasBackdrop
+            bg = Image.open(ART / f"Christmas/{name}.imageset/{name}.jpg").convert("RGBA")
             s = max(W / bg.width, H / bg.height)
             bg = bg.resize((math.ceil(bg.width * s), math.ceil(bg.height * s)), Image.LANCZOS)
             img.alpha_composite(bg, ((W - bg.width) // 2, (H - bg.height) // 2))
