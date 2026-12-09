@@ -88,6 +88,7 @@ All configurable values are build settings on the **AnimalPairs** target
 | `AP_TERMS_OF_USE_URL` | `https://www.apple.com/legal/internet-services/itunes/dev/stdeula/` | Terms of Use (Apple's standard EULA), shown in Parents (behind the gate). |
 | `AP_PRIVACY_POLICY_URL` | `https://littlesnowyowl.com/games/animal-pairs/privacy/` | Privacy policy, opened from Parents (behind the gate). Required by the App Store. |
 | `AP_SUPPORT_URL` | `https://littlesnowyowl.com/games/animal-pairs/support/` | Support page, opened from Parents (behind the gate). |
+| `AP_CHRISTMAS_LOOK` | `YES` | `YES` lets players switch on the optional Christmas look (snowflake on Home, Parents → Settings). `NO` hides it after the season; the art and music stay in the project for next year. See `RELEASE_1.0.1.md`. |
 | `PRODUCT_BUNDLE_IDENTIFIER` | `com.littlesnowyowl.animalpairs` | Must stay equal to the App Store Connect app's bundle ID. Xcode Cloud checks it before and after archiving (`ci_scripts/`). |
 
 When a value is missing the app says so in the Parents area instead of pretending

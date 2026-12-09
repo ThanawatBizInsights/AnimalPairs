@@ -366,6 +366,27 @@ final class AppFlowTests: XCTestCase {
         XCTAssertEqual(AppTestSupport.makeModel(defaults: defaults).theme, .classic)
     }
 
+    func testTurningTheChristmasLookOffInTheBuildShowsTheEverydayLook() {
+        let defaults = AppTestSupport.isolatedDefaults()
+        AppTestSupport.makeModel(defaults: defaults).setTheme(.christmas)
+        let offSeason = AppTestSupport.makeModel(defaults: defaults, christmasLookAvailable: false)
+        XCTAssertFalse(offSeason.isChristmasLookAvailable)
+        XCTAssertEqual(offSeason.theme, .classic, "a saved Christmas choice is ignored while the option is off")
+        offSeason.toggleChristmasTheme()
+        offSeason.setTheme(.christmas)
+        XCTAssertEqual(offSeason.theme, .classic, "nothing can switch it on")
+        XCTAssertEqual(offSeason.audio.music.theme, .classic, "everyday music")
+        XCTAssertEqual(AppTestSupport.makeModel(defaults: defaults).theme, .christmas,
+                       "the saved choice comes back when a later build offers the look again")
+    }
+
+    func testChristmasLookBuildSettingValues() {
+        XCTAssertTrue(AppConfiguration.flag("YES", default: false))
+        XCTAssertFalse(AppConfiguration.flag("NO", default: true))
+        XCTAssertTrue(AppConfiguration.flag("", default: true), "unset means the shipped default")
+        XCTAssertTrue(AppConfiguration.current.christmasLookAvailable, "1.0.1 ships with the Christmas look on offer")
+    }
+
     func testEveryChristmasImageIsInTheAssetCatalog() throws {
         var names = ["xmas_bg_menu_tall", "xmas_bg_menu_wide", "xmas_wordmark", "xmas_bg_board", "xmas_bg_results", "xmas_tree", "xmas_holly_corner"]
         names += ["momo", "iris", "nori", "sprout", "mochi", "sunny", "maple", "clover", "rusty", "pebble"].map { "xmas_home_\($0)" }

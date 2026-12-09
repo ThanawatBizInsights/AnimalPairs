@@ -75,7 +75,7 @@ final class AppModel {
         audio = AudioManager(isEnabled: settings.soundEnabled, voiceEnabled: settings.voiceEnabled,
                              musicEnabled: settings.musicEnabled, sessionController: audioSession)
         audio.isMuted = settings.allSoundMuted
-        audio.music.setTheme(settings.theme)
+        audio.music.setTheme(configuration.christmasLookAvailable ? settings.theme : .classic)
 
         if let history {
             self.history = history
@@ -127,20 +127,25 @@ final class AppModel {
 
     // MARK: Settings
 
-    /// The chosen look (remembered). Switching it changes backgrounds, Home's
-    /// friends and the menu and game music; cards, matching rules, purchases
-    /// and progress are untouched.
-    var theme: AppTheme { settings.theme }
+    /// The look on screen. Switching it changes backgrounds, Home (layout,
+    /// wordmark, Santa friends) and the menu and game music; cards, matching
+    /// rules, purchases and progress are untouched. With `AP_CHRISTMAS_LOOK = NO`
+    /// it is always the everyday look, whatever was saved.
+    var theme: AppTheme { isChristmasLookAvailable ? settings.theme : .classic }
+
+    /// The build offers the Christmas look (`AP_CHRISTMAS_LOOK`).
+    var isChristmasLookAvailable: Bool { configuration.christmasLookAvailable }
 
     func setTheme(_ newTheme: AppTheme) {
-        guard newTheme != settings.theme else { return }
+        guard isChristmasLookAvailable, newTheme != settings.theme else { return }
         settings.theme = newTheme
         audio.music.setTheme(newTheme)
     }
 
     func toggleChristmasTheme() {
+        guard isChristmasLookAvailable else { return }
         audio.play(.buttonTap)
-        setTheme(settings.theme == .christmas ? .classic : .christmas)
+        setTheme(theme == .christmas ? .classic : .christmas)
     }
 
     /// The saved "Sound effects" setting (persisted by SettingsStore).

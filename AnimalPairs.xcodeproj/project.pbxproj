@@ -341,6 +341,7 @@
 		A10000000000000000000311 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				AP_CHRISTMAS_LOOK = YES;
 				AP_FULL_UNLOCK_PRODUCT_ID = com.littlesnowyowl.animalpairs.fullgame;
 				AP_PRIVACY_POLICY_URL = "https://littlesnowyowl.com/games/animal-pairs/privacy/";
 				AP_SUPPORT_URL = "https://littlesnowyowl.com/games/animal-pairs/support/";
@@ -381,6 +382,7 @@
 		A10000000000000000000312 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				AP_CHRISTMAS_LOOK = YES;
 				AP_FULL_UNLOCK_PRODUCT_ID = com.littlesnowyowl.animalpairs.fullgame;
 				AP_PRIVACY_POLICY_URL = "https://littlesnowyowl.com/games/animal-pairs/privacy/";
 				AP_SUPPORT_URL = "https://littlesnowyowl.com/games/animal-pairs/support/";

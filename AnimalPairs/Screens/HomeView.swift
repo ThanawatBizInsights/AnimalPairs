@@ -186,11 +186,14 @@ private struct HomeTopBar: View {
             // The Christmas look on or off (remembered between launches). Its
             // place is checked by Tools/home/home_layout.py ("Look"). Same
             // cream snowflake either way; VoiceOver says whether it is on.
-            RoundIconButton(systemImage: "snowflake",
-                            label: christmas ? t["theme.christmas.on"] : t["theme.christmas.off"]) {
-                model.toggleChristmasTheme()
+            // Left out when the build turns the Christmas look off (AP_CHRISTMAS_LOOK).
+            if model.isChristmasLookAvailable {
+                RoundIconButton(systemImage: "snowflake",
+                                label: christmas ? t["theme.christmas.on"] : t["theme.christmas.off"]) {
+                    model.toggleChristmasTheme()
+                }
+                .accessibilityHint(Text(t["theme.christmas.hint"]))
             }
-            .accessibilityHint(Text(t["theme.christmas.hint"]))
             // All game sound: music and sound effects together.
             RoundIconButton(systemImage: soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill",
                             label: soundOn ? t["board.sound.on"] : t["board.sound.off"]) {

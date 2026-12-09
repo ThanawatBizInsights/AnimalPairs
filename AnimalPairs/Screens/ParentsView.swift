@@ -216,15 +216,18 @@ struct ParentsView: View {
             Toggle(t["parents.voice"], isOn: Binding(get: { model.settings.voiceEnabled },
                                                        set: { model.setVoiceEnabled($0) }))
                 .frame(minHeight: 44)
-            // The same switch as the snowflake on the home screen.
-            Toggle(isOn: Binding(get: { model.theme == .christmas },
-                                 set: { model.setTheme($0 ? .christmas : .classic) })) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(t["theme.christmas"])
-                    Text(t["parents.theme.detail"]).font(.rounded(.footnote)).foregroundStyle(Palette.brownSoft)
+            // The same switch as the snowflake on the home screen. Hidden
+            // when the build turns the Christmas look off (AP_CHRISTMAS_LOOK).
+            if model.isChristmasLookAvailable {
+                Toggle(isOn: Binding(get: { model.theme == .christmas },
+                                     set: { model.setTheme($0 ? .christmas : .classic) })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(t["theme.christmas"])
+                        Text(t["parents.theme.detail"]).font(.rounded(.footnote)).foregroundStyle(Palette.brownSoft)
+                    }
                 }
+                .frame(minHeight: 44)
             }
-            .frame(minHeight: 44)
         } header: {
             Text(t["parents.settings"])
         } footer: {

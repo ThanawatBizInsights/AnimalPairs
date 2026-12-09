@@ -9,6 +9,7 @@ import Foundation
 /// | `AP_TERMS_OF_USE_URL`  | `APTermsOfUseURL`   | Terms of Use (EULA) page, `https://` only (optional). |
 /// | `AP_PRIVACY_POLICY_URL`| `APPrivacyPolicyURL`| Privacy policy page, `https://` only. |
 /// | `AP_SUPPORT_URL`       | `APSupportURL`      | Website / support page, `https://` only. |
+/// | `AP_CHRISTMAS_LOOK`    | `APChristmasLookAvailable` | `YES`: players can switch the Christmas look on (snowflake on Home, Parents → Settings). `NO`: the option is hidden and everyone sees the everyday look; the Christmas art and music stay in the app, unused, ready for next season. |
 ///
 /// Empty or non-https values are treated as "not set": Parents says so
 /// instead of offering a dead link. Change them in Build Settings, not in code.
@@ -23,6 +24,8 @@ struct AppConfiguration: Sendable {
     let privacyPolicyURL: URL?
     let supportURL: URL?
     let appVersion: String
+    /// Whether the Christmas look can be chosen (`AP_CHRISTMAS_LOOK`).
+    let christmasLookAvailable: Bool
 
     static let current = AppConfiguration(bundle: .main)
 
@@ -33,18 +36,20 @@ struct AppConfiguration: Sendable {
         termsOfUseURL = Self.url(info["APTermsOfUseURL"])
         privacyPolicyURL = Self.url(info["APPrivacyPolicyURL"])
         supportURL = Self.url(info["APSupportURL"])
+        christmasLookAvailable = Self.flag(info["APChristmasLookAvailable"], default: true)
         let short = info["CFBundleShortVersionString"] as? String ?? "?"
         let build = info["CFBundleVersion"] as? String ?? "?"
         appVersion = "\(short) (\(build))"
     }
 
     init(fullUnlockProductID: String, termsOfUseURL: URL? = nil, privacyPolicyURL: URL?, supportURL: URL?,
-         appVersion: String = "test") {
+         appVersion: String = "test", christmasLookAvailable: Bool = true) {
         self.fullUnlockProductID = fullUnlockProductID
         self.termsOfUseURL = termsOfUseURL
         self.privacyPolicyURL = privacyPolicyURL
         self.supportURL = supportURL
         self.appVersion = appVersion
+        self.christmasLookAvailable = christmasLookAvailable
     }
 
     /// Links still missing that a release should have (the privacy policy
@@ -53,6 +58,16 @@ struct AppConfiguration: Sendable {
     var missingRequiredLinks: [String] {
         [("AP_PRIVACY_POLICY_URL", privacyPolicyURL), ("AP_SUPPORT_URL", supportURL)]
             .filter { $0.1 == nil }.map(\.0)
+    }
+
+    /// YES/NO build-setting value; anything else (including empty) is `default`.
+    static func flag(_ value: Any?, default fallback: Bool) -> Bool {
+        if let bool = value as? Bool { return bool }
+        switch (value as? String)?.trimmingCharacters(in: .whitespaces).uppercased() {
+        case "YES", "TRUE", "1": return true
+        case "NO", "FALSE", "0": return false
+        default: return fallback
+        }
     }
 
     private static func url(_ value: Any?) -> URL? {

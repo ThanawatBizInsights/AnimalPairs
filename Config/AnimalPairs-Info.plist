@@ -3,6 +3,8 @@
 <plist version="1.0">
 <dict>
 	<!-- Configure these through the target's Build Settings (AP_* user-defined settings). -->
+	<key>APChristmasLookAvailable</key>
+	<string>$(AP_CHRISTMAS_LOOK)</string>
 	<key>APFullUnlockProductID</key>
 	<string>$(AP_FULL_UNLOCK_PRODUCT_ID)</string>
 	<key>APTermsOfUseURL</key>

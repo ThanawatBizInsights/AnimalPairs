@@ -22,10 +22,12 @@ enum AppTestSupport {
                           history: CompletionHistoryStore? = nil,
                           defaults: UserDefaults? = nil,
                           playsOpeningVideo: Bool = false,
-                          purchases: PurchaseManager? = nil) -> AppModel {
+                          purchases: PurchaseManager? = nil,
+                          christmasLookAvailable: Bool = true) -> AppModel {
         AppModel(settings: SettingsStore(defaults: defaults ?? isolatedDefaults()),
                  configuration: AppConfiguration(fullUnlockProductID: AppConfiguration.defaultFullUnlockProductID,
-                                                 privacyPolicyURL: nil, supportURL: nil),
+                                                 privacyPolicyURL: nil, supportURL: nil,
+                                                 christmasLookAvailable: christmasLookAvailable),
                  history: history ?? SwiftDataCompletionStore.inMemory(),
                  snapshots: RoundSnapshotStore(directory: snapshotDirectory ?? temporaryDirectory()),
                  playsOpeningVideo: playsOpeningVideo,

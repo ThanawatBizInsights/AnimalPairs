@@ -46,6 +46,16 @@ workflow's start condition is limited to `claude/animal-pairs-ipad-game-w6w7n5`
 ## 3. What changed
 
 ### Christmas look (a theme, off by default)
+**Two switches:**
+* **Players:** the snowflake on Home, or Parents → Settings → *Christmas look*. This is saved on the
+  device. Off by default.
+* **You, per build:** the target's Build Setting **`AP_CHRISTMAS_LOOK`**. It is `YES` in 1.0.1, for
+  Debug and Release. Set it to `NO` (Xcode → AnimalPairs target → Build Settings → search
+  "AP_CHRISTMAS_LOOK"), raise the build number and ship. The snowflake and the Parents switch
+  disappear and everyone sees the everyday Home, art and music. A player's saved choice is kept
+  but ignored, so setting `YES` again next season brings it back. The Christmas art, music and
+  Home layouts (`christmasLayouts` in `HomeLayout.json`) stay in the project, so nothing has to be
+  rebuilt. The everyday Home (`layouts`) and art were never changed.
 * A **snowflake button** on Home (left of the speaker) and a **Christmas look**
   switch in Parents → Settings. The choice is saved (`settings.theme`) and
   survives relaunch. **There is no automatic seasonal switch and no end date**:
