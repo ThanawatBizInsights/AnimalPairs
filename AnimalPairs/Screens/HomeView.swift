@@ -71,7 +71,9 @@ private struct HomeStage: View {
         ZStack(alignment: .topLeading) {
             ForEach(geometry.drawOrder, id: \.self) { id in
                 if let frame = geometry.characterFrame(id) {
-                    let wobble = time.flatMap { t in spec.motion[id].map { Wobble.at(time: t, motion: $0) } } ?? .still
+                    // Christmas look: the slow sway plus a staggered playful wiggle.
+                    let wiggle = theme == .christmas ? spec.christmasWiggle : nil
+                    let wobble = time.flatMap { t in spec.motion[id].map { Wobble.at(time: t, motion: $0, wiggle: wiggle) } } ?? .still
                     // Santa versions in the Christmas look: same layout, same
                     // feet anchor (checked by home_layout.py --theme christmas).
                     Image(theme == .christmas ? "xmas_home_\(id)" : "home_\(id)")
@@ -118,16 +120,30 @@ private struct HomeStage: View {
 }
 
 /// The big Play button (starts the existing "choose a board" flow).
+///
+/// Christmas look: a cheerful squash on touch and a little pop on release,
+/// with the tap sound straight away; the setup screen opens about a tenth
+/// of a second later. With Reduce Motion there is no squash or pop and the
+/// setup screen opens at once. The everyday look behaves as in 1.0.
+/// Either way a second tap cannot open the setup screen twice.
 private struct PlayButton: View {
     let size: CGSize
     let pulse: CGFloat
     @Environment(AppModel.self) private var model
+    @Environment(\.appTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Set on the first tap; Home is rebuilt (and this reset) when it comes back.
+    @State private var opening = false
+    @State private var pop: CGFloat = 1
+
+    /// Long enough to see the pop, short enough not to feel like a wait.
+    static let openDelay: UInt64 = 120_000_000   // nanoseconds
+
+    private var cheerful: Bool { theme == .christmas && !reduceMotion }
 
     var body: some View {
         let t = model.localizer
-        Button {
-            model.goToSetup()
-        } label: {
+        styled(Button(action: tapped) {
             Label(t["home.play"], systemImage: "pawprint.fill")
                 .font(.rounded(.largeTitle, weight: .heavy))
                 .lineLimit(1)
@@ -143,16 +159,52 @@ private struct PlayButton: View {
                         .shadow(color: Palette.shadow, radius: 8, y: 5)
                 }
                 .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .scaleEffect(pulse)
+        })
+        .scaleEffect(pulse * pop)
         .accessibilityLabel(Text(t["home.play"]))
         .accessibilityHint(Text(t["home.play.hint"]))
+        .onAppear { opening = false; pop = 1 }
+    }
+
+    @ViewBuilder
+    private func styled<Content: View>(_ button: Button<Content>) -> some View {
+        if cheerful {
+            button.buttonStyle(CheerfulPressStyle())
+        } else {
+            button.buttonStyle(.plain)
+        }
+    }
+
+    private func tapped() {
+        guard !opening, model.route == .home else { return }
+        opening = true
+        guard cheerful else {
+            model.goToSetup()          // tap sound + setup, at once (as in 1.0)
+            return
+        }
+        model.playTapFeedback()        // immediately, on release
+        withAnimation(.spring(response: 0.2, dampingFraction: 0.45)) { pop = 1.07 }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: Self.openDelay)
+            // Still on Home (the grown-ups' gate or the app going to the
+            // background in between leaves it alone).
+            if model.route == .home { model.goToSetup(playsTap: false) } else { opening = false; pop = 1 }
+        }
+    }
+}
+
+/// Christmas Play button: squashes a little while touched and springs back.
+private struct CheerfulPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(x: configuration.isPressed ? 0.94 : 1, y: configuration.isPressed ? 0.9 : 1, anchor: .bottom)
+            .animation(.spring(response: 0.16, dampingFraction: 0.5), value: configuration.isPressed)
     }
 }
 
 /// Look, Sound and Settings — always above the stage. Top-right by default;
-/// a layout with "controls" (Christmas portrait) centres the row on the stage
+/// a layout with "controls" (the Christmas look: under the wordmark in
+/// portrait, top-left beside the painted tree in landscape) centres the row there
 /// instead, in safe-area fractions checked by Tools/home/home_layout.py.
 private struct HomeTopBar: View {
     let spec: HomeLayoutSpec?

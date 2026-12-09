@@ -64,12 +64,35 @@ workflow's start condition is limited to `claude/animal-pairs-ipad-game-w6w7n5`
   * the snowy painted backgrounds: menu backdrop on Home, Setup, the grown-ups' check and Parents
     (a portrait and a landscape painting, picked by screen shape);
     the holiday meadow on the game board and pause; the winter background on results;
-  * Home follows the supplied mockups (`Design/Reference/Supplied/Christmas/Mockups/`): the snowy
-    wordmark; the ten friends in Santa costumes, five above and four below a big Iris in portrait,
-    and two clusters either side of Iris in landscape; a peach Play button. In portrait, the
-    snowflake, sound and settings buttons sit in a row under the wordmark. In landscape they stay
-    top-right. The layouts are `christmasLayouts` in `HomeLayout.json`, and the collision check
-    passed on all five reference devices;
+  * Home follows the supplied mockups (`Design/Reference/Supplied/Christmas/Mockups/`) on the
+    background-only snowy paintings supplied on 9 Dec. It has the snowy wordmark, the ten friends
+    in Santa costumes around a big Iris, and a peach Play button. The logo, the animals and every
+    control are separate layers and real buttons on top of the painting. The layouts are
+    `christmasLayouts` in `HomeLayout.json`.
+    * **Portrait:** five friends above Iris and four below; the snowflake, sound and settings
+      buttons sit in a row under the wordmark.
+    * **Landscape:** the painting keeps its right edge when cropped (`christmasBackdropAlignment`),
+      so the whole tree and its star stay at the edge on iPad. The tree fills the top-right
+      corner, so the three buttons moved to the **top-left**. Two friends stand left of Iris above
+      a third, Nori and Sunny stand left of the tree, and two pairs sit in the snow at the bottom
+      corners either side of Play.
+    * `Tools/home/home_layout.py --check --theme christmas` maps the tree's outline
+      (`christmasBackdropTree`) through the same crop. On all five reference devices it confirms
+      the tree stays at the edge, mostly on screen, and never sits behind the wordmark, Play, a
+      button or a friend, including the friends' full wiggle;
+  * **Idle wiggle (Christmas look only):** the slow sway, plus once every two sway periods
+    (about every 5–9 s, staggered by each friend's own timing) three quick little wiggles over
+    0.9 s (`christmasWiggle`).
+    * The wiggle shares each friend's existing rotation limit (2°, Iris 3°), so faces stay clear
+      and the layout and collision check are unchanged.
+    * It pauses when Home is hidden or the app is inactive; with Reduce Motion the friends stand
+      still.
+    * The everyday look keeps its plain sway;
+  * **Play button (Christmas look):** it squashes slightly while touched. On release the app's tap
+    sound plays at once (only when sound effects are on and not muted), the button pops, and the
+    existing setup screen opens 0.12 s later. Reduce Motion skips the squash and pop and opens at
+    once. A second tap can never open the setup screen twice (`AppModel.goToSetup` also ignores a
+    repeat). The everyday Play button behaves as in 1.0;
   * the round buttons keep their cream fill and lavender edge, and the Home Play button stays
     peach, as in the mockups. Other buttons and panels use pale blue, sage and muted red;
   * on the board, the supplied plush tree stands in the lower corner at **50 % opacity** behind the
@@ -140,9 +163,11 @@ and Violin.zip did); the fixes above are based on the code.
   with fully transparent edges; all ten identities were checked against the
   signature art. The 80 existing image sets are unchanged.
 * Theme images: `Tools/artwork/build_christmas_theme.py`:
-  * backgrounds as JPEG q85: board and results 1086×1448; menu 940×1672 (portrait,
-    `xmas_bg_menu_tall`) and 1672×941 (landscape, `xmas_bg_menu_wide`), supplied with the
-    Home mockups. The first 3:4 menu painting is kept as `bg_menu_3x4_unused.png` and is not in the app;
+  * backgrounds as JPEG q85: board and results 1086×1448; menu 941×1672 (portrait,
+    `xmas_bg_menu_tall`) and 1672×941 (landscape, `xmas_bg_menu_wide`). These are the
+    background-only paintings supplied on 9 Dec, with the tree right at the edge; they replace the
+    first pair (still in git history). The first 3:4 menu painting is kept as
+    `bg_menu_3x4_unused.png` and is not in the app;
   * the snowy wordmark `xmas_wordmark` (trimmed PNG, 1600×409);
   * tree, holly corner and Santa Home characters as trimmed PNGs.
 
@@ -228,7 +253,10 @@ git pull --ff-only ~/Downloads/<update>.bundle christmas-1.0.1
 Updates so far:
 * `animal-pairs-1.0.1-icon-update.bundle`: the new app icon;
 * `animal-pairs-1.0.1-christmas-home.bundle`: the Christmas Home from your mockups, with the snowy
-  wordmark and the portrait and landscape menu paintings.
+  wordmark and the portrait and landscape menu paintings;
+* `animal-pairs-1.0.1-christmas-switch.bundle`: the `AP_CHRISTMAS_LOOK` build setting;
+* `animal-pairs-1.0.1-home-motion.bundle`: the new background-only paintings, the tree-safe
+  layouts, the idle wiggle and the Play button press.
 
 Run it:
 1. Open **`AnimalPairs.xcodeproj`** in Xcode 16+.
@@ -245,8 +273,14 @@ Run it:
   - [ ] Home, Setup, game, pause, results and Parents look exactly like 1.0;
   - [ ] the music is the 1.0 music.
 - [ ] Tap the **snowflake** on Home:
-  - [ ] the Christmas look, the snowy wordmark and Santa friends appear, arranged as in the mockups
-        (portrait: buttons under the wordmark; iPad landscape: buttons top-right);
+  - [ ] the Christmas look, the snowy wordmark and Santa friends appear (portrait: buttons under the
+        wordmark; iPad landscape: buttons top-left, whole tree with its star at the right edge);
+  - [ ] the tree never sits behind Play, a button or a friend (iPhone SE, a large iPhone, iPad both ways);
+  - [ ] the friends sway and now and then give a quick little wiggle, never all at once; faces stay clear;
+  - [ ] they stop when you leave Home or lock the screen, and stand still with
+        Settings → Accessibility → Motion → Reduce Motion;
+  - [ ] tap Play: it squashes and pops, the tap sound plays (not when sound is off), and the setup
+        screen opens straight away. Tapping it twice fast opens it once;
   - [ ] the calm Christmas music plays;
   - [ ] quit and relaunch: it is still on.
 - [ ] Switch it off with the snowflake and with Parents → Settings → Christmas look; both stay in sync.

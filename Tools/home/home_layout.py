@@ -156,6 +156,55 @@ def load() -> tuple[dict, dict[str, float]]:
     return spec, aspects
 
 
+def backdrop_size(device: Device) -> tuple[int, int]:
+    """Pixel size of the Christmas menu painting ChristmasBackdrop picks for this screen."""
+    name = "xmas_bg_menu_wide" if device.width > device.height else "xmas_bg_menu_tall"
+    with Image.open(ART / f"Christmas/{name}.imageset/{name}.jpg") as im:
+        return im.size
+
+
+def tree_outline(spec: dict, device: Device) -> list[tuple[float, float]] | None:
+    """The painted tree's left outline on screen, as (y, xLeft) points from the
+    star down to the base, after ChristmasBackdrop's centred aspect-fill crop.
+    The tree fills everything to the right of the outline."""
+    profile = spec.get("christmasBackdropTree", {}).get("wide" if device.width > device.height else "tall")
+    if THEME != "christmas" or not profile:
+        return None
+    ox, oy, s = backdrop_placement(spec, device)
+    iw, ih = backdrop_size(device)
+    return [(oy + y * ih * s, ox + x * iw * s) for y, x in profile]
+
+
+def backdrop_placement(spec: dict, device: Device) -> tuple[float, float, float]:
+    """Offset and scale of the aspect-filled menu painting (like ChristmasBackdrop)."""
+    iw, ih = backdrop_size(device)
+    s = max(device.width / iw, device.height / ih)
+    align = spec.get("christmasBackdropAlignment", {}).get("wide" if device.width > device.height else "tall", "center")
+    ax = {"leading": 0.0, "center": 0.5, "trailing": 1.0}[align]
+    return (device.width - iw * s) * ax, (device.height - ih * s) / 2, s
+
+
+def tree_left(outline: list[tuple[float, float]], y: float) -> float | None:
+    if y < outline[0][0] or y > outline[-1][0]:
+        return None
+    for (ya, xa), (yb, xb) in zip(outline, outline[1:]):
+        if ya <= y <= yb:
+            return xa + (xb - xa) * (y - ya) / max(yb - ya, 1e-9)
+    return outline[-1][1]
+
+
+def behind_tree(outline: list[tuple[float, float]], r: Rect) -> bool:
+    """True if rectangle r reaches into the tree (sampled every point)."""
+    y0, y1 = max(r[1], outline[0][0]), min(r[3], outline[-1][0])
+    y = y0
+    while y <= y1:
+        left = tree_left(outline, y)
+        if left is not None and r[2] > left:
+            return True
+        y += 1
+    return False
+
+
 def check(spec: dict, aspects: dict[str, float]) -> list[str]:
     problems = []
     ids = list(spec["motion"])
@@ -170,6 +219,12 @@ def check(spec: dict, aspects: dict[str, float]) -> list[str]:
             problems.append(f"{cid}: bob {m['bob']} pt is outside 2-5 pt")
         if not (0.01 <= m["scale"] <= (0.03 if host else 0.02)):
             problems.append(f"{cid}: scale {m['scale']} is outside 1-2 %")
+    wiggle = spec.get("christmasWiggle")
+    if THEME == "christmas" and wiggle:
+        # The burst shares the rotation limit with the slow sway (Wobble.at),
+        # so the envelopes above still bound it.
+        if not (0 <= wiggle["share"] <= 1 and wiggle["length"] <= 1.2 and wiggle["wiggles"] <= 4):
+            problems.append("christmasWiggle: share must be 0-1, length at most 1.2 s, at most 4 wiggles")
     phases = sorted(m["phase"] for m in spec["motion"].values())
     if len({round(p, 2) for p in phases}) != len(phases) or len({m["period"] for m in spec["motion"].values()}) < 6:
         problems.append("motion timing is not staggered enough")
@@ -193,6 +248,25 @@ def check(spec: dict, aspects: dict[str, float]) -> list[str]:
             for other in ids[i + 1:]:
                 if intersects(env, lay.envelope(other)):
                     problems.append(f"{tag} {cid} and {other} can collide")
+        outline = tree_outline(spec, device)
+        if outline:
+            # The painting is always drawn behind the stage; this keeps the
+            # tree itself at the edge, mostly on screen and clear of Play,
+            # the controls and every friend (with wobble).
+            widest = min(x for _, x in outline)
+            if widest < device.width * 0.6:
+                problems.append(f"{tag} the tree is not at the edge (reaches x={widest:.0f} pt)")
+            iw, _ = backdrop_size(device)
+            s = backdrop_placement(spec, device)[2]
+            tree_width = (1 - min(x for _, x in spec["christmasBackdropTree"][lay.kind])) * iw * s
+            if (device.width - widest) / tree_width < 0.6:
+                problems.append(f"{tag} less than 60 % of the tree is on screen")
+            for name, rect in [("title", lay.title()), ("Play", lay.play())] + lay.controls():
+                if behind_tree(outline, rect):
+                    problems.append(f"{tag} the tree sits behind {name}")
+            for cid in ids:
+                if behind_tree(outline, lay.envelope(cid)):
+                    problems.append(f"{tag} the tree sits behind {cid}")
     return problems
 
 
@@ -270,12 +344,12 @@ def render(spec: dict, aspects: dict[str, float], out: Path) -> list[Path]:
         W, H = int(device.width * SCALE), int(device.height * SCALE)
         img = Image.new("RGBA", (W, H))
         if THEME == "christmas":
-            # Aspect-fill, centred, like ChristmasBackdrop in Theme.swift.
+            # Aspect-fill with christmasBackdropAlignment, like ChristmasBackdrop in Theme.swift.
             name = "xmas_bg_menu_wide" if W > H else "xmas_bg_menu_tall"   # by screen shape, like ChristmasBackdrop
             bg = Image.open(ART / f"Christmas/{name}.imageset/{name}.jpg").convert("RGBA")
-            s = max(W / bg.width, H / bg.height)
-            bg = bg.resize((math.ceil(bg.width * s), math.ceil(bg.height * s)), Image.LANCZOS)
-            img.alpha_composite(bg, ((W - bg.width) // 2, (H - bg.height) // 2))
+            ox, oy, s = backdrop_placement(spec, device)
+            bg = bg.resize((math.ceil(bg.width * s * SCALE), math.ceil(bg.height * s * SCALE)), Image.LANCZOS)
+            img.alpha_composite(bg, (round(ox * SCALE), round(oy * SCALE)))
         else:
             top, bot = hex_rgba(spec["colors"]["cream"]), hex_rgba(spec["colors"]["creamDeep"])
             grad = ImageDraw.Draw(img)
@@ -335,6 +409,11 @@ def render(spec: dict, aspects: dict[str, float], out: Path) -> list[Path]:
         for name, r in [("title", lay.title()), ("Play", lay.play())] + lay.controls():
             bd.rectangle(box(r), outline=(80, 80, 200, 255), width=SCALE)
         bd.rectangle(box(lay.safe), outline=(0, 0, 0, 200), width=SCALE)
+        outline = tree_outline(spec, device)
+        if outline:
+            pts = [(x * SCALE, y * SCALE) for y, x in outline]
+            pts += [(W, outline[-1][0] * SCALE), (W, outline[0][0] * SCALE)]
+            bd.polygon(pts, outline=(20, 140, 60, 255), width=2 * SCALE)
         boxes.convert("RGB").save(out / f"home_{slug}_boxes.png", optimize=True)
     return written
 
@@ -355,7 +434,10 @@ def main() -> int:
             lay = Layout(spec, device, aspects)
             print(f"{device.name:<34} {device.width:.0f}x{device.height:.0f} pt  safe {lay.w:.0f}x{lay.h:.0f}  layout {lay.kind}")
         print(f"theme: {THEME}")
-        print("\n".join(problems) if problems else "Home layout OK: no collisions (with wobble), controls clear, inside safe areas")
+        ok = "Home layout OK: no collisions (with wobble), controls clear, inside safe areas"
+        if THEME == "christmas":
+            ok += "; the snowy tree stays at the edge, clear of Play, the controls and the friends"
+        print("\n".join(problems) if problems else ok)
         status = 1 if problems else 0
     if args.render:
         for path in render(spec, aspects, args.render):

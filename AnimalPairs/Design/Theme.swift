@@ -173,6 +173,16 @@ struct ChristmasBackdrop: View {
         }
     }
 
+    private func cropAlignment(for size: CGSize) -> Alignment {
+        guard place == .menu else { return .center }
+        let key = size.width > size.height ? "wide" : "tall"
+        switch HomeLayoutSpec.shared?.christmasBackdropAlignment?[key] ?? "center" {
+        case "leading": return .leading
+        case "trailing": return .trailing
+        default: return .center
+        }
+    }
+
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .bottomTrailing) {
@@ -181,7 +191,10 @@ struct ChristmasBackdrop: View {
                     .resizable()
                     .interpolation(.high)
                     .aspectRatio(contentMode: .fill)
-                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    // Which side the aspect-fill crop keeps. The menu painting
+                    // keeps its right edge in landscape so the snowy tree is never
+                    // cut in half (christmasBackdropAlignment in HomeLayout.json).
+                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: cropAlignment(for: proxy.size))
                     .clipped()
                 if place == .board {
                     Image("xmas_tree")

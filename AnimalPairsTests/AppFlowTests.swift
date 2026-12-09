@@ -366,6 +366,18 @@ final class AppFlowTests: XCTestCase {
         XCTAssertEqual(AppTestSupport.makeModel(defaults: defaults).theme, .classic)
     }
 
+    func testPlayOpensTheSetupScreenOnlyOnce() {
+        let model = AppTestSupport.makeModel()
+        XCTAssertEqual(model.route, .home)
+        model.goToSetup(playsTap: false)      // the Christmas Play button (tap sound already given)
+        XCTAssertEqual(model.route, .setup)
+        model.goToSetup()                      // a second, late tap
+        XCTAssertEqual(model.route, .setup, "still the one setup screen")
+        model.goHome()
+        model.goToSetup()
+        XCTAssertEqual(model.route, .setup, "the everyday button still opens it straight away")
+    }
+
     func testTurningTheChristmasLookOffInTheBuildShowsTheEverydayLook() {
         let defaults = AppTestSupport.isolatedDefaults()
         AppTestSupport.makeModel(defaults: defaults).setTheme(.christmas)

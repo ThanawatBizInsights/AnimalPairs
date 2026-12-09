@@ -12,6 +12,11 @@ struct HomeLayoutSpec: Decodable {
     struct Motion: Decodable { let period, phase, rotation: Double; let bob, scale: CGFloat }
     struct TopBar: Decodable { let height, controlSize, padding: CGFloat }
     struct Pulse: Decodable { let period: Double; let scale: CGFloat }
+    /// A short burst of quick little wiggles once every `every` wobble
+    /// periods (staggered by each friend's own period and phase). `share` is
+    /// the part of the friend's rotation limit the burst may use; the slow
+    /// sway keeps the rest, so the total never exceeds `Motion.rotation`.
+    struct Wiggle: Decodable { let every, length, share: Double; let wiggles: Int }
     struct Decor: Decodable {
         let kind: String
         let cx, cy, w, h, top, x1, y1, x2, y2, sag, size, drift, bottom, height: CGFloat?
@@ -37,6 +42,11 @@ struct HomeLayoutSpec: Decodable {
     /// 1.0.1 Christmas look: its own Home arrangement and snowy wordmark.
     let christmasLayouts: [String: Layout]?
     let christmasWordmarkAspect: CGFloat?
+    /// "leading", "center" or "trailing" per orientation ("tall"/"wide"):
+    /// the side of the Christmas menu painting the aspect-fill crop keeps.
+    let christmasBackdropAlignment: [String: String]?
+    /// Optional playful wiggle added to the idle wobble in the Christmas look.
+    let christmasWiggle: Wiggle?
     let motion: [String: Motion]
     let playPulse: Pulse
     let colors: [String: String]
@@ -108,9 +118,27 @@ struct Wobble: Equatable {
 
     static let still = Wobble()
 
-    static func at(time: TimeInterval, motion m: HomeLayoutSpec.Motion) -> Wobble {
+    /// - Parameter wiggle: the Christmas look's playful burst (nil = the
+    ///   everyday slow sway only). The rotation never exceeds `m.rotation`.
+    static func at(time: TimeInterval, motion m: HomeLayoutSpec.Motion,
+                   wiggle w: HomeLayoutSpec.Wiggle? = nil) -> Wobble {
         let angle = 2 * Double.pi * (time / m.period + m.phase)
-        return Wobble(rotation: m.rotation * sin(angle),
+        var sway = sin(angle)
+        if let w, w.every > 0, w.length > 0, w.wiggles > 0 {
+            let share = min(max(w.share, 0), 1)
+            // Each friend's burst comes round on its own beat (own period and phase).
+            let cycle = w.every * m.period
+            let local = (time + m.phase * cycle).truncatingRemainder(dividingBy: cycle)
+            let t = local < 0 ? local + cycle : local
+            var burst = 0.0
+            if t < w.length {
+                let u = t / w.length
+                // Eases in and out (zero at both ends), a few quick little wiggles.
+                burst = sin(Double.pi * u) * sin(2 * Double.pi * Double(w.wiggles) * u)
+            }
+            sway = (1 - share) * sway + share * burst
+        }
+        return Wobble(rotation: m.rotation * sway,
                       rise: m.bob * CGFloat((1 - cos(2 * angle)) / 2),
                       scale: 1 + m.scale * CGFloat((1 + sin(angle + .pi / 2)) / 2))
     }

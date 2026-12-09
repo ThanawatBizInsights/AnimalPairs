@@ -53,10 +53,44 @@ final class HomeScreenTests: XCTestCase {
         let wide = CGSize(width: 1180, height: 776), tall = CGSize(width: 393, height: 759)
         XCTAssertEqual(spec.layout(for: tall, theme: .christmas)?.play.cy, christmas["tall"]?.play.cy)
         XCTAssertNotNil(spec.layout(for: tall, theme: .christmas)?.controls, "portrait: buttons under the wordmark")
-        XCTAssertNil(spec.layout(for: wide, theme: .christmas)?.controls, "landscape: buttons top-right")
+        let wideControls = try XCTUnwrap(spec.layout(for: wide, theme: .christmas)?.controls)
+        XCTAssertLessThan(wideControls.cx, 0.5, "landscape: buttons top-left, clear of the tree")
+        XCTAssertLessThan(wideControls.cy, 0.1)
         XCTAssertNil(spec.layout(for: tall)?.controls, "the everyday look keeps its top-right buttons")
         XCTAssertEqual(spec.wordmarkAspect(for: .christmas), try XCTUnwrap(spec.christmasWordmarkAspect))
         XCTAssertEqual(spec.wordmarkAspect(for: .classic), spec.wordmarkAspect)
+    }
+
+    func testChristmasWiggleStaysWithinTheLimitsAndIsStaggered() throws {
+        let spec = try spec()
+        let wiggle = try XCTUnwrap(spec.christmasWiggle)
+        var firstBurst: [String: Double] = [:]
+        for (id, motion) in spec.motion {
+            var maxDifference = 0.0
+            for step in 0..<1200 {                 // 30 s at 25 steps a second
+                let time = Double(step) * 0.04
+                let w = Wobble.at(time: time, motion: motion, wiggle: wiggle)
+                let plain = Wobble.at(time: time, motion: motion)
+                XCTAssertLessThanOrEqual(abs(w.rotation), motion.rotation + 1e-9, "\(id) stays within its rotation limit")
+                XCTAssertEqual(w.rise, plain.rise, accuracy: 1e-9, "\(id): no extra bounce")
+                XCTAssertEqual(w.scale, plain.scale, accuracy: 1e-9, "\(id): no extra growth")
+                let difference = abs(w.rotation - (1 - wiggle.share) * plain.rotation)
+                if difference > 0.2, firstBurst[id] == nil { firstBurst[id] = time }
+                maxDifference = max(maxDifference, difference)
+            }
+            XCTAssertGreaterThan(maxDifference, 0.2, "\(id) wiggles in the Christmas look")
+        }
+        XCTAssertEqual(firstBurst.count, 10)
+        XCTAssertEqual(Set(firstBurst.values.map { ($0 * 10).rounded() }).count, 10, "the friends never all wiggle together")
+        XCTAssertEqual(Wobble.at(time: 12.3, motion: try XCTUnwrap(spec.motion["iris"])),
+                       Wobble.at(time: 12.3, motion: try XCTUnwrap(spec.motion["iris"]), wiggle: nil),
+                       "the everyday look keeps its plain sway")
+    }
+
+    func testChristmasMenuPaintingKeepsTheTreeSideWhenCropped() throws {
+        let spec = try spec()
+        XCTAssertEqual(spec.christmasBackdropAlignment?["wide"], "trailing")
+        XCTAssertEqual(spec.christmasBackdropAlignment?["tall"], "center")
     }
 
     func testEveryHomeLayerAndTheWordmarkAreBundled() {

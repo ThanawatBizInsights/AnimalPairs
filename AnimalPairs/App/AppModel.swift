@@ -231,11 +231,22 @@ final class AppModel {
         refreshResumableRound()
     }
 
-    func goToSetup() {
+    /// Opens the board setup. Does nothing if it is already open, so a
+    /// second tap can never open it twice.
+    /// - Parameter playsTap: false when the caller already gave the tap
+    ///   feedback (the Christmas Home Play button plays it on touch).
+    func goToSetup(playsTap: Bool = true) {
+        guard route != .setup else { return }
         audio.cancelPending()
-        audio.play(.buttonTap)
+        if playsTap { audio.play(.buttonTap) }
         leaveGameIfNeeded()
         route = .setup
+    }
+
+    /// The app's standard tap sound (silent when sound effects are off or
+    /// all sound is muted, like every other tap).
+    func playTapFeedback() {
+        audio.play(.buttonTap)
     }
 
     // MARK: Game lifecycle

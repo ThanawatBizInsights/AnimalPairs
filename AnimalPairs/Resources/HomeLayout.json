@@ -523,29 +523,29 @@
       },
       "characters": {
         "maple": {
-          "cx": 0.064,
+          "cx": 0.08,
           "bottom": 0.5,
           "height": 0.17
         },
         "sprout": {
-          "cx": 0.17,
+          "cx": 0.2,
           "bottom": 0.5,
           "height": 0.17
         },
         "mochi": {
-          "cx": 0.271,
-          "bottom": 0.5,
+          "cx": 0.28,
+          "bottom": 0.77,
           "height": 0.17
         },
         "pebble": {
-          "cx": 0.072,
-          "bottom": 0.77,
-          "height": 0.19
+          "cx": 0.11,
+          "bottom": 0.97,
+          "height": 0.15
         },
         "momo": {
-          "cx": 0.225,
-          "bottom": 0.77,
-          "height": 0.19
+          "cx": 0.24,
+          "bottom": 0.97,
+          "height": 0.15
         },
         "iris": {
           "cx": 0.5,
@@ -558,29 +558,33 @@
           "height": 0.17
         },
         "sunny": {
-          "cx": 0.847,
-          "bottom": 0.5,
+          "cx": 0.72,
+          "bottom": 0.77,
           "height": 0.17
         },
         "rusty": {
-          "cx": 0.716,
-          "bottom": 0.77,
-          "height": 0.19
+          "cx": 0.76,
+          "bottom": 0.97,
+          "height": 0.15
         },
         "clover": {
-          "cx": 0.877,
-          "bottom": 0.77,
-          "height": 0.19
+          "cx": 0.89,
+          "bottom": 0.97,
+          "height": 0.15
         }
       },
-      "decor": []
+      "decor": [],
+      "controls": {
+        "cx": 0.1,
+        "cy": 0.049
+      }
     },
     "tall": {
       "title": {
         "cx": 0.5,
         "cy": 0.085,
         "widthFraction": 0.92,
-        "maxHeightFraction": 0.14
+        "maxHeightFraction": 0.13
       },
       "controls": {
         "cx": 0.5,
@@ -594,58 +598,121 @@
       },
       "characters": {
         "maple": {
-          "cx": 0.1,
+          "cx": 0.085,
           "bottom": 0.4,
-          "height": 0.1
+          "height": 0.09
         },
         "sprout": {
-          "cx": 0.3,
+          "cx": 0.245,
           "bottom": 0.4,
-          "height": 0.1
+          "height": 0.09
         },
         "nori": {
-          "cx": 0.5,
+          "cx": 0.422,
           "bottom": 0.4,
-          "height": 0.1
+          "height": 0.09
         },
         "mochi": {
-          "cx": 0.7,
+          "cx": 0.588,
           "bottom": 0.4,
-          "height": 0.1
+          "height": 0.09
         },
         "sunny": {
-          "cx": 0.9,
+          "cx": 0.735,
           "bottom": 0.4,
-          "height": 0.1
+          "height": 0.09
         },
         "iris": {
           "cx": 0.5,
           "bottom": 0.665,
-          "height": 0.22
+          "height": 0.19
         },
         "pebble": {
           "cx": 0.12,
-          "bottom": 0.81,
-          "height": 0.1
+          "bottom": 0.82,
+          "height": 0.095
         },
         "momo": {
           "cx": 0.37,
-          "bottom": 0.81,
-          "height": 0.1
+          "bottom": 0.82,
+          "height": 0.095
         },
         "rusty": {
           "cx": 0.63,
-          "bottom": 0.81,
-          "height": 0.1
+          "bottom": 0.82,
+          "height": 0.095
         },
         "clover": {
           "cx": 0.88,
-          "bottom": 0.81,
-          "height": 0.1
+          "bottom": 0.82,
+          "height": 0.095
         }
       },
       "decor": []
     }
   },
-  "christmasAbout": "Christmas look (1.0.1), from the supplied mockups (Design/Reference/Supplied/Christmas/Mockups). Same fields as 'layouts'; 'controls' (optional) centres the snowflake, sound and settings buttons at cx, cy instead of the top-right bar. Decor is the painted background, so the list is empty."
+  "christmasAbout": "Christmas look (1.0.1), from the supplied mockups (Design/Reference/Supplied/Christmas/Mockups). Same fields as 'layouts'; 'controls' (optional) centres the snowflake, sound and settings buttons at cx, cy instead of the top-right bar. Decor is the painted background, so the list is empty.",
+  "christmasBackdropTree": {
+    "about": "The snowy tree in each Christmas menu painting: its left outline from the star down to the base, as [y, xLeft] fractions of the image (a little margin included); the tree fills everything to the right of it. Tools/home/home_layout.py --theme christmas maps it through the same centred aspect-fill crop as ChristmasBackdrop and checks that the tree stays at the edge and never sits behind Play, the controls or a friend.",
+    "tall": [
+      [
+        0.215,
+        0.87
+      ],
+      [
+        0.3,
+        0.86
+      ],
+      [
+        0.38,
+        0.83
+      ],
+      [
+        0.48,
+        0.79
+      ],
+      [
+        0.58,
+        0.75
+      ],
+      [
+        0.67,
+        0.72
+      ]
+    ],
+    "wide": [
+      [
+        0.09,
+        0.9
+      ],
+      [
+        0.3,
+        0.88
+      ],
+      [
+        0.45,
+        0.86
+      ],
+      [
+        0.6,
+        0.84
+      ],
+      [
+        0.72,
+        0.82
+      ]
+    ]
+  },
+  "christmasBackdropAlignment": {
+    "tall": "center",
+    "wide": "trailing"
+  },
+  "christmasBackdropAbout": "The Christmas menu painting is aspect-filled, so the side that does not fit is cropped. 'trailing' keeps the right edge, so the snowy tree is never cut in half on iPad landscape; 'center' crops both sides equally. ChristmasBackdrop (Theme.swift) and Tools/home/home_layout.py both read christmasBackdropAlignment.",
+  "christmasWiggle": {
+    "every": 2,
+    "length": 0.9,
+    "share": 0.45,
+    "wiggles": 3
+  },
+  "christmasWiggleAbout": "Christmas look only: once every 2 of its own sway periods (about every 5-9 s, different for each friend) each animal does 3 quick little wiggles over 0.9 s. The burst uses 45 % of the friend's rotation limit and the slow sway the rest, so the total stays within motion.rotation (2 degrees, Iris 3) and the collision check still holds. Bob and scale are unchanged. Paused when Home is hidden or the app is inactive; still with Reduce Motion."
 }
