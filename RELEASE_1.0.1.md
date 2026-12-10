@@ -44,32 +44,57 @@ starting a build. Nothing was archived, uploaded or submitted.
 
 ## 3. What changed
 
-### Christmas look (a theme, off by default)
-**Two switches:**
-* **Players:** the snowflake on Home, or Parents → Settings → *Christmas look*. This is saved on the
-  device. Off by default.
-* **You, per build:** the target's Build Setting **`AP_CHRISTMAS_LOOK`**. It is `YES` in 1.0.1, for
-  Debug and Release. Set it to `NO` (Xcode → AnimalPairs target → Build Settings → search
-  "AP_CHRISTMAS_LOOK"), raise the build number and ship. The snowflake and the Parents switch
-  disappear and everyone sees the everyday Home, art and music. A player's saved choice is kept
-  but ignored, so setting `YES` again next season brings it back. The Christmas art, music and
-  Home layouts (`christmasLayouts` in `HomeLayout.json`) stay in the project, so nothing has to be
-  rebuilt. The everyday Home (`layouts`) and art were never changed.
-* A **snowflake button** on Home (left of the speaker) and a **Christmas look**
-  switch in Parents → Settings. The choice is saved (`settings.theme`) and
-  survives relaunch. **There is no automatic seasonal switch and no end date**:
-  it stays exactly as the player leaves it.
+### Seasonal Christmas look (Automatic by default)
+**How the look is chosen** (Parents → Settings → **Look**: *Automatic*, *Normal* or *Christmas*):
+
+| Choice | What shows | Saved as |
+|---|---|---|
+| **Automatic** (every install starts here) | **Christmas from 1 December 00:00 to 6 January 23:59:59, Bangkok time (Asia/Bangkok, UTC+7)**; Normal the rest of the year, every year | `settings.themePreference = automatic` |
+| **Normal** | always the everyday 1.0 look | `classic` |
+| **Christmas** | always the Christmas look | `christmas` |
+
+* **Proposed dates — please confirm:** 1 Dec – 6 Jan (Advent decorations through Epiphany, after the New
+  Year holidays). They are one constant, `ChristmasSeason.standard` in
+  `Packages/AnimalPairsKit/Sources/AnimalPairsCore/Content/AppTheme.swift`, covered by `SeasonTests`.
+  Days turn at midnight **Bangkok time** wherever the device is (for a family in London the
+  look changes at 17:00 the day before).
+* **The snowflake on Home** is a quick manual switch: it flips between Normal and Christmas and saves
+  that as a manual choice. **A manual choice wins over the season and stays until a grown-up chooses
+  *Automatic* again** in Parents → Settings → Look (behind the parental gate). The text under the
+  picker says which choice is active and how to go back to Automatic.
+* **Offline and on time:** the season is worked out on the device from its own clock and the time-zone
+  rules bundled with iOS. Nothing is downloaded and there is no remote switch. It is checked at launch,
+  whenever the app becomes active, when the clock, time zone or day changes, and by a timer set for the
+  next boundary while the app stays open, so it also turns over at the year boundary.
+* **Never mid-game:** a change of season (or a clock change) waits while a round or its trophy screen
+  is on screen and shows on the next screen; the round, its cards and its music are untouched. A
+  change made by hand (snowflake or Parents) shows at once.
+* **Build switch:** Build Setting **`AP_CHRISTMAS_LOOK`** (YES in 1.0.1). With `NO` the snowflake and
+  the Look picker disappear and everyone sees Normal, whatever the date or saved choice. The saved
+  choice is kept, so `YES` next year brings everything back. All Christmas art, music and layouts stay
+  in the project, so the theme can be reused next year without rebuilding anything.
+* Unreleased 1.0.1 test builds saved the look under `settings.theme`; that key is deleted on launch,
+  so testers start on Automatic.
 * Christmas look:
   * the snowy painted backgrounds: menu backdrop on Home, Setup, the grown-ups' check and Parents
     (a portrait and a landscape painting, picked by screen shape);
     the holiday meadow on the game board and pause; the winter background on results;
+  * **Setup:** holly in two corners, behind the controls;
+  * **Cards:** the supplied snowy felt card back (`xmas_card_back`, 10 Dec) on every card in the
+    Christmas look, fitted inside the card frame and never stretched. The faces are the usual ones for
+    the chosen pictures; the **Christmas** picture set shows each friend in a Santa outfit. The Normal
+    look keeps the 1.0 card back;
   * Home follows the supplied mockups (`Design/Reference/Supplied/Christmas/Mockups/`) on the
     background-only snowy paintings supplied on 9 Dec. It has the snowy wordmark, the ten friends
     in Santa costumes around a big Iris, and a peach Play button. The logo, the animals and every
     control are separate layers and real buttons on top of the painting. The layouts are
     `christmasLayouts` in `HomeLayout.json`.
-    * **Portrait:** five friends above Iris and four below; the snowflake, sound and settings
-      buttons sit in a row under the wordmark.
+    * **Portrait, iPhone (`tall`):** the supporting friends are larger (row height 11 % of the safe
+      area, was 9–9.5 %): four above Iris, Sunny beside her, four below. Buttons in a row under the
+      wordmark.
+    * **Portrait, iPad (`tallTablet`, new, 10 Dec):** for a portrait safe area at least 0.62 as wide as tall.
+      Friends at 13.5–15 % of the safe height (was 9–9.5 %), the same arrangement, Iris at 22 %.
+      iPad Slide Over and narrow Split View use the iPhone layout.
     * **Landscape:** the painting keeps its right edge when cropped (`christmasBackdropAlignment`),
       so the whole tree and its star stay at the edge on iPad. The tree fills the top-right
       corner, so the three buttons moved to the **top-left**. Two friends stand left of Iris above
@@ -168,7 +193,17 @@ and Violin.zip did); the fixes above are based on the code.
     first pair (still in git history). The first 3:4 menu painting is kept as
     `bg_menu_3x4_unused.png` and is not in the app;
   * the snowy wordmark `xmas_wordmark` (trimmed PNG, 1600×409);
-  * tree, holly corner and Santa Home characters as trimmed PNGs.
+  * tree, holly corner and Santa Home characters as trimmed PNGs;
+  * the Christmas card back `xmas_card_back` (726×1024, aspect 0.709) from
+    `Design/Reference/Supplied/Christmas/card_back.webp` (supplied 10 Dec, 1086×1448 RGBA with
+    transparent corners).
+* **No new Home background or logo was attached on 10 Dec** (only the card back and a screenshot), so
+  Home keeps `xmas_bg_menu_tall` / `xmas_bg_menu_wide` and `xmas_wordmark` from 9 Dec. Send them and
+  they drop into `Design/Reference/Supplied/Christmas/` and `build_christmas_theme.py`.
+* **Santa card faces:** all ten checked by eye against each friend's everyday picture (right animal,
+  Santa outfit clearly different from the everyday pose). `CategoryTests` checks every Santa card's
+  ID, file name and VoiceOver key, and that on Exact Pose Christmas boards a Santa picture never pairs
+  with the same animal's everyday picture.
 
 ## 5. Christmas music (ElevenLabs Eleven Music)
 | | Menu (Home, Setup) | Gameplay |
@@ -202,16 +237,54 @@ and Violin.zip did); the fixes above are based on the code.
 * Behaviour:
   * the Music switch, the speaker (mute), pause, background/foreground and interruptions
     work as in 1.0;
-  * results keep the celebration track and Parents keeps the meadow track;
+  * results keep the celebration track until `music_christmas_trophy` is bundled; Parents keeps the
+    meadow track;
   * if a Christmas file is missing or fails to play, the everyday loop plays
     instead.
+
+
+### Four new Christmas loops — planned, **awaiting your approval** (nothing generated)
+The Christmas look now has a track per screen. Until the new files are approved and bundled, each
+screen falls back step by step, so nothing is ever silent and today's build sounds as before:
+
+| Screen (scene) | New track | Falls back to | then |
+|---|---|---|---|
+| Home (`menus`) | `music_christmas_home` | `music_christmas_menu` | `music_playground` |
+| Setup (`setup`) | `music_christmas_setup` | `music_christmas_menu` | `music_playground` |
+| Playing (`game`) | `music_christmas_game` | `music_christmas_play` | `music_playground` |
+| Trophy (`results`) | `music_christmas_trophy` | — | `music_celebration` |
+
+The Normal look is unchanged: Home, Setup and playing share `music_playground`, so it never restarts.
+
+| Track | Requested | Kept loop | Est. credits | Prompt (all end with the shared rules below) |
+|---|---|---|---|---|
+| Home | 96 s | 60–90 s | ~1,320 | welcoming music-box melody, soft handbells and glockenspiel, warm legato strings, celesta answers; ~84 BPM |
+| Setup | 96 s | 60–90 s | ~1,320 | light pizzicato strings and soft harp, soft muted plucked bass pulse, flute answers, light sleigh-bell accents; ~100 BPM |
+| Gameplay | 150 s | 90–140 s | ~2,060 | quiet felt-piano ostinato, muted pizzicato, warm string pad, rare soft glockenspiel; minimal melody, no hook, even dynamics; ~76 BPM; long loop so it stays pleasant for several minutes |
+| Trophy | 60 s | 30–45 s | ~825 | warm, gently celebratory celesta/glockenspiel melody, very soft horns, legato strings, harp, a few soft sleigh bells; ~92 BPM |
+| **Total** | | | **~5,530** | account has about 131,000 credits left this period (Creator plan) |
+
+* Shared rules in every prompt: original melody not based on any carol, hymn, Christmas song or film
+  theme; instrumental only (also forced by the API); gentle for ages 3–7; no drum kit, sharp hits,
+  cymbals or heavy bass; no intro or ending, a seamless loop with room for effects.
+* Estimates use the rate actually billed for the first two loops (1,320 credits per 96 s request);
+  one generation per track, no retries without asking.
+* **Trophy:** the existing results jingle (an approved 1.0 effect) is the short celebration cue; the
+  Christmas trophy loop fades in 3 s later, so the two never overlap.
+* Full prompts: `Tools/audio/audio_manifest.json`, entries with `"status": "planned"`
+  (`python3 Tools/audio/generate_elevenlabs_music.py --dry-run` lists them).
+* After approval: generate with `--only <names>`, review copies go to `Design/Audio/Review/`, then the
+  same loop cutting, −24 LUFS levelling, seam check and `--bundle` as the first two. The app needs no code
+  change: the files are picked up by name.
+* **Missing audio files today:** `music_christmas_home.caf`, `music_christmas_setup.caf`,
+  `music_christmas_game.caf`, `music_christmas_trophy.caf` (`check_audio.py` lists them as not bundled yet).
 
 ## 6. Checks run here (Linux) and results
 | Check | Result |
 |---|---|
-| Core package tests (`swift test`, AnimalPairsKit) | **109 passed, 0 failed** (incl. new CategoryTests, music theme tests) |
+| Core package tests (`swift test`, AnimalPairsKit) | **115 passed, 0 failed** (10 Dec; incl. `SeasonTests`: Bangkok window, year boundary, leap year, device time zone, next change; Santa card identity and Exact Pose test; four-track fallback) |
 | Audio simulation (`Tools/audio/audio_sim/run.sh`, the app's real AudioManager and BackgroundMusicPlayer) | **SIMULATION OK**. The new Christmas section checks: calm/playful loops, 5 background/foreground switches resuming at the same position, interruption, Music off/on, mute/unmute, results, switching back to everyday, and fallback when a file fails. The fallback check found a real bug, which is now fixed. |
-| `Tools/audio/check_audio.py` | Audio bundle OK (6 music tracks) |
+| `Tools/audio/check_audio.py` | Audio bundle OK (6 music tracks; the 4 planned Christmas loops listed as not bundled yet) |
 | `Tools/localization/check_strings.py` | String Catalog OK |
 | `Tools/home/home_layout.py --check` (both looks) | no collisions, controls clear, inside safe areas on all 5 devices |
 | `swiftc -parse` on every app and test file | no errors |
@@ -219,8 +292,10 @@ and Violin.zip did); the fixes above are based on the code.
 
 **Not run here** (they need macOS, Xcode or a device):
 * building the app;
-* the app test target (`AnimalPairsTests`, updated for 100 pictures, plus new theme, category,
-  asset and music tests);
+* the app test target (`AnimalPairsTests`, updated for 100 pictures, plus theme, category, asset and
+  music tests; 10 Dec: Automatic in and out of season, manual choice kept until Automatic, season
+  change held back during a round, build switch, old test-build key removed, iPad portrait layout,
+  card backs). All app tests use a fixed out-of-season date unless they set one, so they pass on any day;
 * SwiftUI layout on real screens;
 * listening to the music;
 * StoreKit.
@@ -267,7 +342,10 @@ Updates so far:
   wordmark and the portrait and landscape menu paintings;
 * `animal-pairs-1.0.1-christmas-switch.bundle`: the `AP_CHRISTMAS_LOOK` build setting;
 * `animal-pairs-1.0.1-home-motion.bundle`: the new background-only paintings, the tree-safe
-  layouts, the idle wiggle and the Play button press.
+  layouts, the idle wiggle and the Play button press;
+* 10 Dec, on GitHub only (`git pull` on `christmas-1.0.1`): seasonal Automatic/Normal/Christmas look,
+  bigger Home friends and the iPad portrait layout, the Christmas card back and Setup holly, the
+  four-track music plan (not generated) and these notes. Previews: `Design/Previews/1.0.1-seasonal/`.
 
 Run it:
 1. Open **`AnimalPairs.xcodeproj`** in Xcode 16+.
@@ -283,20 +361,34 @@ Run it:
 - [ ] Everyday look:
   - [ ] Home, Setup, game, pause, results and Parents look exactly like 1.0;
   - [ ] the music is the 1.0 music.
-- [ ] Tap the **snowflake** on Home:
-  - [ ] the Christmas look, the snowy wordmark and Santa friends appear (portrait: buttons under the
-        wordmark; iPad landscape: buttons top-left, whole tree with its star at the right edge);
-  - [ ] the tree never sits behind Play, a button or a friend (iPhone SE, a large iPhone, iPad both ways);
-  - [ ] the friends sway and now and then give a quick little wiggle, never all at once; faces stay clear;
-  - [ ] they stop when you leave Home or lock the screen, and stand still with
-        Settings → Accessibility → Motion → Reduce Motion;
-  - [ ] tap Play: it squashes and pops, the tap sound plays (not when sound is off), and the setup
-        screen opens straight away. Tapping it twice fast opens it once;
-  - [ ] the calm Christmas music plays;
-  - [ ] quit and relaunch: it is still on.
-- [ ] Switch it off with the snowflake and with Parents → Settings → Christmas look; both stay in sync.
-- [ ] Christmas look on every screen: Home, Setup, game (tree faint in the lower corner, cards crisp), pause,
-      results (holly corners, snowflakes), parents gate, Parents. Check portrait and landscape on iPad, and iPhone SE-size.
+- [ ] **Seasonal default** (set the device date in Settings → General → Date & Time, *Set Automatically* off;
+      the window is Bangkok time, so on a device set to Bangkok the dates below are exact):
+  - [ ] fresh install with today's date (10 Dec): Parents → Settings → Look says **Automatic** and the
+        Christmas look shows;
+  - [ ] set 15 June: relaunch → Normal look, exactly 1.0;
+  - [ ] set 30 Nov 23:58, open Home and wait past midnight → Christmas appears on its own;
+  - [ ] set 6 Jan 23:58, start a round and wait past midnight → the round keeps its Christmas look and
+        music; go Home → Normal;
+  - [ ] airplane mode: the same results (nothing is downloaded).
+- [ ] **Manual choice:**
+  - [ ] in season, tap the **snowflake** → Normal; relaunch → still Normal; Look shows **Normal** with
+        "stays on all year… choose Automatic to follow the season again";
+  - [ ] out of season, pick **Christmas** in Parents → Look → Christmas stays after relaunch;
+  - [ ] pick **Automatic** → follows the date again;
+  - [ ] switch looks mid-round (Parents is not reachable mid-round, so use the snowflake before starting
+        and Look in Parents after): no restart, no lost progress, art and music change together.
+- [ ] **Christmas Home** (portrait and landscape; iPhone SE, a large iPhone, iPad both ways):
+  - [ ] all ten friends clearly bigger than before and recognisable, Iris largest in the middle; no
+        overlap with each other, Play, the buttons or the edges;
+  - [ ] the tree never sits behind Play, a button or a friend;
+  - [ ] friends sway with an occasional little wiggle, never all at once; still with Reduce Motion;
+        they stop when you leave Home or lock the screen;
+  - [ ] Play squashes and pops, the tap sound plays once (not when sound is off), Setup opens once even
+        on a fast double tap.
+- [ ] **Christmas look on every screen:** Setup (holly corners, readable options), game (snowy card
+      backs on every card, faint tree, cards crisp), pause, results (holly corners, snowflakes), parents
+      gate, Parents.
+- [ ] Card backs: every card shows the same back; the Normal look shows the 1.0 back.
 - [ ] Setup → "Which pictures?":
   - [ ] Animal Friends, Christmas and Music are free;
   - [ ] Sports shows a lock and the "ask a grown-up" message (free player).
@@ -309,7 +401,8 @@ Run it:
 - [ ] Play a full board in every category in **Exact Pose** (with the unlock; local StoreKit file).
 - [ ] Christmas/Music Exact Pose: everyday and Santa or violin pictures mix, and only identical pictures pair.
 - [ ] Music:
-  - [ ] the menu loop is calm and the game loop playful;
+  - [ ] the menu loop is calm and the game loop playful (today's two Christmas loops; the four new ones
+        are pending your approval, §5);
   - [ ] no click at the loop point (listen about 75 s);
   - [ ] the level matches the effects;
   - [ ] no vocals, nothing that sounds like a known carol.
@@ -324,17 +417,57 @@ Run it:
 **What's New in 1.0.1 (draft):**
 ```
 A cozy Christmas update!
+• A seasonal Christmas look: snowy scenes, the ten friends in Santa outfits, snowy card backs and gentle holiday music. It turns on by itself from 1 December to 6 January and back to the usual look afterwards.
+• Prefer one look all year? Tap the snowflake on the home screen, or choose Automatic, Normal or Christmas in the Parents area.
 • A new app icon with Momo, Iris and Nori dressed for the holidays.
-• New Christmas look: snowy scenes, the ten friends in Santa outfits and gentle holiday music. Switch it on or off with the snowflake on the home screen.
-• Choose your pictures: Animal Friends, Christmas, Music (violin) or Sports.
-• Christmas and Music pictures are free to play in Classic with 6 or 12 cards.
-• Clearer examples on the setup screen showing what makes a pair.
+• Choose your pictures: Animal Friends, Christmas, Music (violin) or Sports. Christmas and Music pictures are free to play in Classic with 6 or 12 cards.
+• Bigger friends on the home screen and clearer examples on the setup screen showing what makes a pair.
 ```
+
+**App Review notes for 1.0.1 (add above the 1.0 notes in APP_STORE.md):**
+```
+Version 1.0.1 adds a seasonal Christmas look. Nothing is hidden or
+downloaded: all art and music are in the app, and the look is chosen on the
+device from its own date. There is no remote switch.
+
+- Automatic (default): the Christmas look shows from 1 December to 6 January
+  (Asia/Bangkok time) and the usual look the rest of the year. During review in
+  December the app therefore opens in the Christmas look.
+- To see both looks: tap the snowflake button on the Home screen (next to the
+  sound and settings buttons) to switch between the Christmas and the usual
+  ("Normal") look. Or open Parents (gear button, then the adult question) →
+  Settings → Look and choose Automatic, Normal or Christmas.
+- The look changes backgrounds, decorations, card backs, the Home characters
+  (in Santa outfits) and the background music. Rules, purchases, Restore, the
+  parental gate and progress are the same in both looks.
+- New free picture sets: Setup → "Which pictures?" → Christmas or Music.
+  Sports pictures are part of the existing Full Game Unlock purchase.
+```
+
+**App Store In-App Event (recommended, draft only — not created):**
+
+| Field | Draft |
+|---|---|
+| Reference name | Christmas 2026 look |
+| Event name (≤ 30) | **Snowy Christmas Pairs** (21) |
+| Badge | **Special Event** |
+| Short description (≤ 50) | Match Santa friends in a snowy, cozy new look (45) |
+| Long description (≤ 120) | All ten animal friends in Santa outfits, snowy scenes and gentle holiday music. Christmas pictures are free to play. (116) |
+| Event dates | from the day 1.0.1 is live (e.g. 18 Dec 2026) to **6 Jan 2027 23:59 Bangkok** — the end of the in-app season. Apple allows at most 31 days per event, so the full 1 Dec – 6 Jan window (37 days) would need two events in later years (e.g. 1–31 Dec and 1–6 Jan) or a shorter event |
+| Publish (promotion) start | when 1.0.1 is approved; check the current lead-time limit in App Store Connect |
+| Purpose / audience | all users (new and lapsed families) |
+| Primary category | Kids: no purchase links, no external links, nothing targeted at children beyond the game itself |
+| Deep link | **none planned.** Without one the event opens the app on Home, which during the event already shows the Christmas look (Automatic). A deep link straight to Setup → Christmas pictures would need new URL handling in the app (a new feature to review), so it is left for a later version |
+| Media | event card and details image/video from the Christmas Home (portrait iPhone and iPad). Make them from simulator screenshots in Xcode; see Apple's In-App Event media specifications for the sizes |
+
+Check these values against App Store Connect when you create the event. Apple's guidance (event name 30,
+short 50, long 120 characters; badge by event type; events up to 31 days) is in the In-App Events
+documentation.
 
 **Screenshots to replace or add:**
 * the Setup screen (its layout changed);
-* Home in the Christmas look;
-* a Christmas game board;
+* Home in the Christmas look (portrait iPhone and iPad, landscape iPad);
+* a Christmas game board with the snowy card backs;
 * optionally Music and Sports boards.
 
 The 1.0 Home, game and results screenshots in the everyday look are still

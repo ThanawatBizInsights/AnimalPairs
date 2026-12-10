@@ -16,10 +16,11 @@ failure screens, no ads, no accounts, and it works fully offline.
 
 * **Picture categories** (1.0.1): Animal Friends (the 80 pictures of 1.0),
   Christmas (Santa), Music (violin) and Sports (football, golf).
-* **Christmas look** (1.0.1): optional snowy theme with Santa friends and
-  Christmas music, switched with the snowflake on Home or in Parents; off by
-  default, remembered, never switched automatically. See
-  [RELEASE_1.0.1.md](RELEASE_1.0.1.md).
+* **Christmas look** (1.0.1): seasonal snowy theme with Santa friends, snowy
+  card backs and Christmas music. *Automatic* (default) shows it from
+  1 December to 6 January, Bangkok time, worked out offline on the device; the
+  snowflake on Home or Parents → Settings → Look picks Normal or Christmas by
+  hand until *Automatic* is chosen again. See [RELEASE_1.0.1.md](RELEASE_1.0.1.md).
 
 > **Artwork status:** all 100 animal pictures (80 everyday + 10 Santa + 10
 > violin) are final supplied artwork — see [ASSET_CHECKLIST.md](ASSET_CHECKLIST.md).
@@ -88,7 +89,7 @@ All configurable values are build settings on the **AnimalPairs** target
 | `AP_TERMS_OF_USE_URL` | `https://www.apple.com/legal/internet-services/itunes/dev/stdeula/` | Terms of Use (Apple's standard EULA), shown in Parents (behind the gate). |
 | `AP_PRIVACY_POLICY_URL` | `https://littlesnowyowl.com/games/animal-pairs/privacy/` | Privacy policy, opened from Parents (behind the gate). Required by the App Store. |
 | `AP_SUPPORT_URL` | `https://littlesnowyowl.com/games/animal-pairs/support/` | Support page, opened from Parents (behind the gate). |
-| `AP_CHRISTMAS_LOOK` | `YES` | `YES` lets players switch on the optional Christmas look (snowflake on Home, Parents → Settings). `NO` hides it after the season; the art and music stay in the project for next year. See `RELEASE_1.0.1.md`. |
+| `AP_CHRISTMAS_LOOK` | `YES` | `YES` offers the seasonal Christmas look (Automatic 1 Dec – 6 Jan, snowflake on Home, Parents → Settings → Look). `NO` always shows the Normal look and hides the controls; the art and music stay in the project for next year. See `RELEASE_1.0.1.md`. |
 | `PRODUCT_BUNDLE_IDENTIFIER` | `com.littlesnowyowl.animalpairs` | Must stay equal to the App Store Connect app's bundle ID. Xcode Cloud checks it before and after archiving (`ci_scripts/`). |
 
 When a value is missing the app says so in the Parents area instead of pretending

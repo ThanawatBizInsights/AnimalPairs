@@ -125,11 +125,13 @@ in-app purchase's display name and price.
 
 ## Version 1.0.1 (Christmas update) — not submitted
 
-What's New draft, screenshots to replace and the local test checklist:
-[RELEASE_1.0.1.md](RELEASE_1.0.1.md) §8–9. The 1.0 listing text above is
-still accurate; when 1.0.1 ships, the description may add: "Choose your
-pictures: Animal Friends, Christmas, Music or Sports, and an optional cozy
-Christmas look."
+What's New draft, **App Review notes for the seasonal Christmas look** (add them
+above the 1.0 notes), the In-App Event draft, screenshots to replace and the
+local test checklist: [RELEASE_1.0.1.md](RELEASE_1.0.1.md) §8–9. The 1.0
+listing text above is still accurate; when 1.0.1 ships, the description may
+add: "Choose your pictures: Animal Friends, Christmas, Music or Sports. From
+1 December to 6 January the game wears a cozy Christmas look; families can
+keep either look all year in the Parents area."
 
 ## Release checklist
 

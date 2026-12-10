@@ -33,7 +33,7 @@ final class AppModel {
     /// The look on screen (see `refreshTheme`).
     private(set) var theme: AppTheme = .classic
     /// The device clock (a fixed date in tests).
-    @ObservationIgnored let now: () -> Date
+    let now: () -> Date
     /// The yearly Christmas window used by Automatic.
     let season: ChristmasSeason
     @ObservationIgnored private var seasonTask: Task<Void, Never>?
