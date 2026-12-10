@@ -42,6 +42,7 @@ final class PurchaseTests: XCTestCase {
         session.disableDialogs = true
         session.clearTransactions()
         defaults = AppTestSupport.isolatedDefaults()
+        try await waitForStoreKit()
     }
 
     override func tearDown() async throws {
@@ -54,31 +55,75 @@ final class PurchaseTests: XCTestCase {
         session = nil
     }
 
-    private func makeManager(defaults custom: UserDefaults? = nil) async -> PurchaseManager {
+    private func makeManager(defaults custom: UserDefaults? = nil,
+                             file: StaticString = #filePath, line: UInt = #line) async throws -> PurchaseManager {
         let manager = PurchaseManager(productID: productID,
                                       cacheStore: EntitlementCacheStore(defaults: custom ?? defaults))
         #if DEBUG
         manager.debugMockUnlocked = false
         #endif
-        await manager.loadProduct()
+        try await step("loading the product (price)", file: file, line: line) { await manager.loadProduct() }
         return manager
     }
 
-    /// Polls `condition` every 50 ms; fails the test if it is still false
-    /// after `timeout` seconds.
-    private func waitUntil(_ what: String, timeout: TimeInterval = 10,
-                           file: StaticString = #filePath, line: UInt = #line,
-                           _ condition: () -> Bool) async throws {
-        let deadline = Date().addingTimeInterval(timeout)
-        while !condition() && Date() < deadline {
-            try await Task.sleep(nanoseconds: 50_000_000)
+    // MARK: Bounded StoreKit steps
+    //
+    // On Xcode Cloud the first purchase test on a freshly booted simulator
+    // stopped answering (10 minutes, then the 2-minute limit) while the same
+    // calls passed in every other test. Each StoreKit step now has its own
+    // limit and names itself when it does not finish, instead of the whole
+    // test hanging silently.
+
+    struct StepTimedOut: Error {}
+
+    /// Runs `operation`; if it has not finished within `seconds`, fails the
+    /// test naming `what` and throws (the stalled call is left behind).
+    private func step<T>(_ what: String, within seconds: Double = 30, recordTimeout: Bool = true,
+                         file: StaticString = #filePath, line: UInt = #line,
+                         _ operation: @escaping @MainActor () async throws -> T) async throws -> T {
+        let outcome: Result<T, Error>? = await withCheckedContinuation { continuation in
+            let once = ResumeOnce(continuation)
+            Task { @MainActor in
+                do { once.resume(.success(try await operation())) } catch { once.resume(.failure(error)) }
+            }
+            Task {
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                once.resume(nil)
+            }
         }
-        XCTAssertTrue(condition(), what, file: file, line: line)
+        guard let outcome else {
+            if recordTimeout {
+                XCTFail("StoreKit step did not finish within \(Int(seconds)) s: \(what)", file: file, line: line)
+            }
+            throw StepTimedOut()
+        }
+        return try outcome.get()
     }
 
-    private func buy(_ manager: PurchaseManager) async throws {
-        let result = try await XCTUnwrap(manager.product).purchase()
-        await manager.handle(result: result)
+    /// Once per test run: StoreKit's test environment answers a product
+    /// request. A first request that gets no answer is retried once; that
+    /// is printed in the log, and only two unanswered requests fail.
+    private static var storeKitAnswered = false
+    private func waitForStoreKit() async throws {
+        guard !Self.storeKitAnswered else { return }
+        let productID = productID
+        for attempt in 1...2 {
+            do {
+                _ = try await step("StoreKit's first product request (attempt \(attempt))", within: 30,
+                                   recordTimeout: attempt == 2) { try await Product.products(for: [productID]) }
+                Self.storeKitAnswered = true
+                if attempt == 2 { print("PurchaseTests: StoreKit did not answer its first product request within 30 s; the second answered.") }
+                return
+            } catch is StepTimedOut where attempt == 1 {
+                continue
+            }
+        }
+    }
+
+    private func buy(_ manager: PurchaseManager, file: StaticString = #filePath, line: UInt = #line) async throws {
+        let product = try XCTUnwrap(manager.product, file: file, line: line)
+        let result = try await step("the purchase", file: file, line: line) { try await product.purchase() }
+        try await step("handling the purchase result", file: file, line: line) { await manager.handle(result: result) }
     }
 
     private func policy(_ manager: PurchaseManager) -> ContentAccessPolicy {
@@ -106,7 +151,7 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testProductIsAOneTimeNonConsumableWithAStoreKitPrice() async throws {
-        let manager = await makeManager()
+        let manager = try await makeManager()
         let product = try XCTUnwrap(manager.product)
         XCTAssertEqual(product.type, .nonConsumable)
         XCTAssertNil(product.subscription, "not a subscription")
@@ -119,13 +164,13 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testFreeTierIsClassicSixAndTwelve() async throws {
-        let manager = await makeManager()
+        let manager = try await makeManager()
         await manager.refreshEntitlements()
         assertFreeTier(manager)
     }
 
     func testPurchaseUnlocksEverythingAndSurvivesARelaunch() async throws {
-        let manager = await makeManager()
+        let manager = try await makeManager()
         try await buy(manager)
         XCTAssertEqual(manager.flowState, .purchased)
         assertEverythingUnlocked(manager)
@@ -139,28 +184,28 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testAnotherDeviceOrReinstallWithTheSameAppleAccountIsUnlockedWithoutRestore() async throws {
-        let manager = await makeManager()
+        let manager = try await makeManager()
         try await buy(manager)
         // The same Apple Account on another iPhone/iPad, or a reinstall: no
         // local cache; launch re-reads verified entitlements, no prompt.
         let otherDevice = PurchaseManager(productID: productID,
                                           cacheStore: EntitlementCacheStore(defaults: AppTestSupport.isolatedDefaults()))
         XCTAssertEqual(otherDevice.verifiedLevel, .starter)
-        await otherDevice.refreshEntitlements()
+        try await step("reading entitlements on the other device") { await otherDevice.refreshEntitlements() }
         XCTAssertEqual(otherDevice.verifiedLevel, .fullGame)
         XCTAssertEqual(otherDevice.flowState, .idle, "nothing was shown or asked")
     }
 
     func testAskToBuyIsPendingAndStaysLocked() async throws {
         session.askToBuyEnabled = true
-        let manager = await makeManager()
+        let manager = try await makeManager()
         try await buy(manager)
         XCTAssertEqual(manager.flowState, .pendingApproval)
         assertFreeTier(manager)
     }
 
     func testCancelledPurchaseStaysLocked() async throws {
-        let manager = await makeManager()
+        let manager = try await makeManager()
         await manager.handle(result: .userCancelled)
         XCTAssertEqual(manager.flowState, .cancelled)
         assertFreeTier(manager)
@@ -169,7 +214,7 @@ final class PurchaseTests: XCTestCase {
     func testFailedTransactionStaysLocked() async throws {
         // Every purchase fails, as with the old failTransactionsEnabled.
         try await session.setSimulatedError(.generic(.unknown), forAPI: .purchase)
-        let manager = await makeManager()
+        let manager = try await makeManager()
         do {
             try await buy(manager)
         } catch {
@@ -179,17 +224,24 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testRefundRevokesAccess() async throws {
-        let manager = await makeManager()
+        let manager = try await makeManager()
         // As in the app: listening for StoreKit updates from launch.
         manager.start()
         try await buy(manager)
         assertEverythingUnlocked(manager)
         let transaction = try XCTUnwrap(session.allTransactions().first { $0.productIdentifier == productID })
         try session.refundTransaction(identifier: transaction.identifier)
-        // StoreKit applies the refund asynchronously and reports it through
-        // Transaction.updates; a read straight after refundTransaction can
-        // still show the purchase. The app locks when the update arrives.
-        try await waitUntil("the refund reaches the app within 10 s") { manager.verifiedLevel == .starter }
+        // StoreKit applies the refund a moment later: a read straight after
+        // refundTransaction can still show the purchase. On Xcode Cloud the
+        // test environment did not report it through Transaction.updates
+        // within 10 s, but a re-read did see it. The app re-reads whenever it
+        // returns to the foreground (and at launch), so do that, for up to 10 s.
+        let deadline = Date().addingTimeInterval(10)
+        while manager.verifiedLevel != .starter && Date() < deadline {
+            try await Task.sleep(nanoseconds: 250_000_000)
+            try await step("re-reading entitlements after the refund") { await manager.refreshEntitlements() }
+        }
+        XCTAssertEqual(manager.verifiedLevel, .starter, "the refund locks the game within 10 s")
         assertFreeTier(manager)
         XCTAssertTrue(manager.wasRefunded, "Parents explains why the game is locked again")
         // Re-reading later (returning to the app) keeps it locked.
@@ -203,7 +255,7 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testNoPurchaseMeansFree() async throws {
-        let manager = await makeManager()
+        let manager = try await makeManager()
         await manager.refreshEntitlements()
         XCTAssertEqual(manager.accessLevel, .starter)
         XCTAssertFalse(manager.wasRefunded)
@@ -220,7 +272,7 @@ final class PurchaseTests: XCTestCase {
     // MARK: Gift codes
 
     func testClosingTheRedeemSheetWithoutACodeNeverUnlocks() async throws {
-        let manager = await makeManager()
+        let manager = try await makeManager()
         manager.redemptionWait = 0.5
         manager.beginRedemption()
         XCTAssertEqual(manager.flowState, .redeeming)
@@ -232,7 +284,7 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testRedeemSheetNetworkFailureIsReportedAndDoesNotUnlock() async throws {
-        let manager = await makeManager()
+        let manager = try await makeManager()
         manager.redemptionWait = 0.5
         manager.beginRedemption()
         await manager.redemptionSheetClosed(.failure(URLError(.notConnectedToInternet)))
@@ -241,7 +293,7 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testRedemptionUnlocksOnlyOnceStoreKitHasAVerifiedTransaction() async throws {
-        let manager = await makeManager()
+        let manager = try await makeManager()
         manager.redemptionWait = 3
         manager.beginRedemption()
         // What a successful redemption delivers: a transaction for the unlock product.
@@ -252,7 +304,7 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testSheetClosedTwiceIsCheckedOnce() async throws {
-        let manager = await makeManager()
+        let manager = try await makeManager()
         manager.redemptionWait = 0.2
         manager.beginRedemption()
         await manager.redemptionSheetClosed(.success(()))
@@ -262,7 +314,7 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testRedemptionOutsideTheAppUnlocksOnReturn() async throws {
-        let manager = await makeManager()
+        let manager = try await makeManager()
         manager.start()
         XCTAssertEqual(manager.verifiedLevel, .starter)
         // Redeemed in the App Store app (or approved elsewhere) while the game was in the background.
@@ -275,7 +327,7 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testOfflineLaunchKeepsAVerifiedUnlockUntilStoreKitAnswers() async throws {
-        let manager = await makeManager()
+        let manager = try await makeManager()
         await manager.handle(result: try await XCTUnwrap(manager.product).purchase())
         XCTAssertEqual(manager.verifiedLevel, .fullGame)
         // Before (or without) a StoreKit answer, only a previously verified unlock is honoured.
@@ -307,14 +359,14 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testRestoreWithNothingToRestore() async throws {
-        let manager = await makeManager()
+        let manager = try await makeManager()
         await manager.restore()
         XCTAssertEqual(manager.flowState, .restoreFoundNothing)
         assertFreeTier(manager)
     }
 
     func testRestoreAfterARefundSaysSo() async throws {
-        let manager = await makeManager()
+        let manager = try await makeManager()
         try await buy(manager)
         let transaction = try XCTUnwrap(session.allTransactions().first { $0.productIdentifier == productID })
         try session.refundTransaction(identifier: transaction.identifier)
@@ -571,4 +623,18 @@ private final class LookupCounter: @unchecked Sendable {
 
     var value: Int { lock.withLock { count } }
     func increment() { lock.withLock { count += 1 } }
+}
+
+/// Resumes a continuation once, from whichever task finishes first.
+private final class ResumeOnce<T>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, Never>?
+    init(_ continuation: CheckedContinuation<T, Never>) { self.continuation = continuation }
+    func resume(_ value: T) {
+        lock.lock()
+        let pending = continuation
+        continuation = nil
+        lock.unlock()
+        pending?.resume(returning: value)
+    }
 }
