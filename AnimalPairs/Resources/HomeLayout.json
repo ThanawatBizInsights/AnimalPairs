@@ -508,6 +508,148 @@
   "decorNote": "Decor uses fractions of the full screen (it may extend under the status bar and home indicator). Sizes are fractions of min(screen width, height). Drift is in points.",
   "christmasWordmarkAspect": 3.912,
   "christmasLayouts": {
+    "tall": {
+      "title": {
+        "cx": 0.5,
+        "cy": 0.085,
+        "widthFraction": 0.92,
+        "maxHeightFraction": 0.13
+      },
+      "controls": {
+        "cx": 0.5,
+        "cy": 0.215
+      },
+      "play": {
+        "cx": 0.5,
+        "cy": 0.905,
+        "width": 270,
+        "height": 82
+      },
+      "characters": {
+        "maple": {
+          "cx": 0.104,
+          "bottom": 0.415,
+          "height": 0.11
+        },
+        "sprout": {
+          "cx": 0.3,
+          "bottom": 0.415,
+          "height": 0.11
+        },
+        "nori": {
+          "cx": 0.517,
+          "bottom": 0.415,
+          "height": 0.11
+        },
+        "mochi": {
+          "cx": 0.716,
+          "bottom": 0.415,
+          "height": 0.11
+        },
+        "sunny": {
+          "cx": 0.13,
+          "bottom": 0.655,
+          "height": 0.115
+        },
+        "iris": {
+          "cx": 0.5,
+          "bottom": 0.665,
+          "height": 0.19
+        },
+        "pebble": {
+          "cx": 0.113,
+          "bottom": 0.825,
+          "height": 0.11
+        },
+        "momo": {
+          "cx": 0.36,
+          "bottom": 0.825,
+          "height": 0.11
+        },
+        "rusty": {
+          "cx": 0.622,
+          "bottom": 0.825,
+          "height": 0.11
+        },
+        "clover": {
+          "cx": 0.868,
+          "bottom": 0.825,
+          "height": 0.11
+        }
+      },
+      "decor": []
+    },
+    "tallTablet": {
+      "title": {
+        "cx": 0.5,
+        "cy": 0.085,
+        "widthFraction": 0.8,
+        "maxHeightFraction": 0.13
+      },
+      "controls": {
+        "cx": 0.5,
+        "cy": 0.215
+      },
+      "play": {
+        "cx": 0.5,
+        "cy": 0.93,
+        "width": 300,
+        "height": 88
+      },
+      "characters": {
+        "maple": {
+          "cx": 0.108,
+          "bottom": 0.42,
+          "height": 0.145
+        },
+        "sprout": {
+          "cx": 0.302,
+          "bottom": 0.42,
+          "height": 0.145
+        },
+        "nori": {
+          "cx": 0.518,
+          "bottom": 0.42,
+          "height": 0.145
+        },
+        "mochi": {
+          "cx": 0.715,
+          "bottom": 0.42,
+          "height": 0.145
+        },
+        "sunny": {
+          "cx": 0.17,
+          "bottom": 0.69,
+          "height": 0.15
+        },
+        "iris": {
+          "cx": 0.5,
+          "bottom": 0.69,
+          "height": 0.22
+        },
+        "pebble": {
+          "cx": 0.119,
+          "bottom": 0.875,
+          "height": 0.145
+        },
+        "momo": {
+          "cx": 0.362,
+          "bottom": 0.875,
+          "height": 0.145
+        },
+        "rusty": {
+          "cx": 0.62,
+          "bottom": 0.875,
+          "height": 0.145
+        },
+        "clover": {
+          "cx": 0.863,
+          "bottom": 0.875,
+          "height": 0.145
+        }
+      },
+      "decor": []
+    },
     "wide": {
       "title": {
         "cx": 0.5,
@@ -578,80 +720,9 @@
         "cx": 0.1,
         "cy": 0.049
       }
-    },
-    "tall": {
-      "title": {
-        "cx": 0.5,
-        "cy": 0.085,
-        "widthFraction": 0.92,
-        "maxHeightFraction": 0.13
-      },
-      "controls": {
-        "cx": 0.5,
-        "cy": 0.215
-      },
-      "play": {
-        "cx": 0.5,
-        "cy": 0.905,
-        "width": 270,
-        "height": 82
-      },
-      "characters": {
-        "maple": {
-          "cx": 0.085,
-          "bottom": 0.4,
-          "height": 0.09
-        },
-        "sprout": {
-          "cx": 0.245,
-          "bottom": 0.4,
-          "height": 0.09
-        },
-        "nori": {
-          "cx": 0.422,
-          "bottom": 0.4,
-          "height": 0.09
-        },
-        "mochi": {
-          "cx": 0.588,
-          "bottom": 0.4,
-          "height": 0.09
-        },
-        "sunny": {
-          "cx": 0.735,
-          "bottom": 0.4,
-          "height": 0.09
-        },
-        "iris": {
-          "cx": 0.5,
-          "bottom": 0.665,
-          "height": 0.19
-        },
-        "pebble": {
-          "cx": 0.12,
-          "bottom": 0.82,
-          "height": 0.095
-        },
-        "momo": {
-          "cx": 0.37,
-          "bottom": 0.82,
-          "height": 0.095
-        },
-        "rusty": {
-          "cx": 0.63,
-          "bottom": 0.82,
-          "height": 0.095
-        },
-        "clover": {
-          "cx": 0.88,
-          "bottom": 0.82,
-          "height": 0.095
-        }
-      },
-      "decor": []
     }
   },
-  "christmasAbout": "Christmas look (1.0.1), from the supplied mockups (Design/Reference/Supplied/Christmas/Mockups). Same fields as 'layouts'; 'controls' (optional) centres the snowflake, sound and settings buttons at cx, cy instead of the top-right bar. Decor is the painted background, so the list is empty.",
+  "christmasAbout": "Christmas look (1.0.1), from the supplied mockups (Design/Reference/Supplied/Christmas/Mockups). Same fields as 'layouts'; 'controls' (optional) centres the snowflake, sound and settings buttons at cx, cy instead of the top-right bar. Decor is the painted background, so the list is empty. Keys: 'wide' (landscape), 'tall' (iPhone and narrow iPad windows) and 'tallTablet' (portrait safe area at least 0.62 as wide as tall, i.e. iPad portrait), which gives the nine supporting friends more room: four above Iris, Sunny beside her and four below. The everyday 'layouts' have no 'tallTablet' and are unchanged.",
   "christmasBackdropTree": {
     "about": "The snowy tree in each Christmas menu painting: its left outline from the star down to the base, as [y, xLeft] fractions of the image (a little margin included); the tree fills everything to the right of it. Tools/home/home_layout.py --theme christmas maps it through the same centred aspect-fill crop as ChristmasBackdrop and checks that the tree stays at the edge and never sits behind Play, the controls or a friend.",
     "tall": [

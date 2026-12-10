@@ -41,7 +41,7 @@ final class HomeScreenTests: XCTestCase {
     func testChristmasHomeHasItsOwnLayoutsWithEveryFriend() throws {
         let spec = try spec()
         let christmas = try XCTUnwrap(spec.christmasLayouts)
-        for name in ["wide", "tall"] {
+        for name in ["wide", "tall", "tallTablet"] {
             let layout = try XCTUnwrap(christmas[name], name)
             XCTAssertEqual(Set(layout.characters.keys), Set(HomeLayoutSpec.characterIDs), name)
             let iris = try XCTUnwrap(layout.characters["iris"])
@@ -59,6 +59,29 @@ final class HomeScreenTests: XCTestCase {
         XCTAssertNil(spec.layout(for: tall)?.controls, "the everyday look keeps its top-right buttons")
         XCTAssertEqual(spec.wordmarkAspect(for: .christmas), try XCTUnwrap(spec.christmasWordmarkAspect))
         XCTAssertEqual(spec.wordmarkAspect(for: .classic), spec.wordmarkAspect)
+    }
+
+    func testIPadPortraitGetsBiggerChristmasFriendsAndTheNormalLookIsUnchanged() throws {
+        let spec = try spec()
+        let christmas = try XCTUnwrap(spec.christmasLayouts)
+        let iPadPortrait = CGSize(width: 820, height: 1136), iPhone = CGSize(width: 393, height: 759)
+        let slideOver = CGSize(width: 320, height: 1136)
+        XCTAssertEqual(HomeLayoutSpec.layoutKey(for: iPadPortrait, available: christmas.keys), "tallTablet")
+        XCTAssertEqual(HomeLayoutSpec.layoutKey(for: iPhone, available: christmas.keys), "tall")
+        XCTAssertEqual(HomeLayoutSpec.layoutKey(for: slideOver, available: christmas.keys), "tall")
+        XCTAssertEqual(HomeLayoutSpec.layoutKey(for: iPadPortrait, available: spec.layouts.keys), "tall",
+                       "the Normal look has no tablet layout and keeps its approved one")
+        XCTAssertNil(spec.layouts["tallTablet"])
+        let tablet = try XCTUnwrap(spec.layout(for: iPadPortrait, theme: .christmas))
+        XCTAssertEqual(tablet.play.cy, christmas["tallTablet"]?.play.cy)
+        // Supporting friends are noticeably bigger than in the first
+        // Christmas build (0.09-0.095 of the safe height).
+        for (id, friend) in tablet.characters where id != "iris" {
+            XCTAssertGreaterThanOrEqual(friend.height, 0.135, id)
+        }
+        for (id, friend) in try XCTUnwrap(christmas["tall"]).characters where id != "iris" {
+            XCTAssertGreaterThanOrEqual(friend.height, 0.11, id)
+        }
     }
 
     func testChristmasWiggleStaysWithinTheLimitsAndIsStaggered() throws {

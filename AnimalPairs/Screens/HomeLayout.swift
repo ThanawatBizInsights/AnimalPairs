@@ -60,11 +60,27 @@ struct HomeLayoutSpec: Decodable {
         return try? JSONDecoder().decode(HomeLayoutSpec.self, from: data)
     }()
 
-    /// "wide" when the safe area is wider than tall (iPad landscape), else "tall".
+    /// A portrait safe area at least this wide for its height is a tablet
+    /// (iPad portrait ≈ 0.7; iPhones ≤ 0.58).
+    static let tabletPortraitRatio: CGFloat = 0.62
+
+    /// "wide" when the safe area is wider than tall (landscape);
+    /// "tallTablet" for iPad portrait when the look has one (Christmas: room
+    /// for bigger friends); otherwise "tall". Same rule as home_layout.py.
+    static func layoutKey(for size: CGSize, available keys: some Collection<String>) -> String {
+        if size.width > size.height { return "wide" }
+        if size.height > 0, size.width / size.height >= tabletPortraitRatio, keys.contains("tallTablet") {
+            return "tallTablet"
+        }
+        return "tall"
+    }
+
     func layout(for size: CGSize, theme: AppTheme = .classic) -> Layout? {
-        let key = size.width > size.height ? "wide" : "tall"
-        if theme == .christmas, let layout = christmasLayouts?[key] { return layout }
-        return layouts[key]
+        if theme == .christmas, let christmas = christmasLayouts,
+           let layout = christmas[Self.layoutKey(for: size, available: christmas.keys)] {
+            return layout
+        }
+        return layouts[Self.layoutKey(for: size, available: layouts.keys)]
     }
 
     func wordmarkAspect(for theme: AppTheme) -> CGFloat {

@@ -66,6 +66,20 @@ def inside(a: Rect, b: Rect) -> bool:
     return a[0] >= b[0] - 0.5 and a[1] >= b[1] - 0.5 and a[2] <= b[2] + 0.5 and a[3] <= b[3] + 0.5
 
 
+TABLET_PORTRAIT_RATIO = 0.62
+
+
+def layout_key(layouts: dict, w: float, h: float) -> str:
+    """Mirrors HomeLayoutSpec.layoutKey: "wide" for landscape; "tallTablet"
+    (if the look has one) for a portrait safe area at least 0.62 as wide as
+    tall (iPad portrait); otherwise "tall" (iPhone, iPad Slide Over)."""
+    if w > h:
+        return "wide"
+    if w / h >= TABLET_PORTRAIT_RATIO and "tallTablet" in layouts:
+        return "tallTablet"
+    return "tall"
+
+
 class Layout:
     """Mirrors HomeLayoutEngine in AnimalPairs/Screens/HomeView.swift."""
 
@@ -74,8 +88,9 @@ class Layout:
         self.x0, self.y0 = device.left, device.top
         self.w = device.width - device.left - device.right
         self.h = device.height - device.top - device.bottom
-        self.kind = "wide" if self.w > self.h else "tall"
+        self.orientation = "wide" if self.w > self.h else "tall"
         layouts = spec["christmasLayouts"] if THEME == "christmas" else spec["layouts"]
+        self.kind = layout_key(layouts, self.w, self.h)
         self.layout = layouts[self.kind]
         self.wordmark_aspect = spec["christmasWordmarkAspect"] if THEME == "christmas" else spec["wordmarkAspect"]
 
@@ -258,7 +273,7 @@ def check(spec: dict, aspects: dict[str, float]) -> list[str]:
                 problems.append(f"{tag} the tree is not at the edge (reaches x={widest:.0f} pt)")
             iw, _ = backdrop_size(device)
             s = backdrop_placement(spec, device)[2]
-            tree_width = (1 - min(x for _, x in spec["christmasBackdropTree"][lay.kind])) * iw * s
+            tree_width = (1 - min(x for _, x in spec["christmasBackdropTree"][lay.orientation])) * iw * s
             if (device.width - widest) / tree_width < 0.6:
                 problems.append(f"{tag} less than 60 % of the tree is on screen")
             for name, rect in [("title", lay.title()), ("Play", lay.play())] + lay.controls():
