@@ -31,7 +31,9 @@ final class AppModel {
         }
     }
     /// The look on screen (see `refreshTheme`).
-    private(set) var theme: AppTheme = .classic
+    private(set) var theme: AppTheme = .classic {
+        didSet { if theme != oldValue { forgetSeasonalChoices() } }
+    }
     /// The device clock (a fixed date in tests).
     let now: () -> Date
     /// The yearly Christmas window used by Automatic.
@@ -124,6 +126,9 @@ final class AppModel {
         // confirmed the purchase. It is kept on disk (`.locked`) and offered
         // again as soon as the access level changes.
         self.purchases.onAccessLevelChange = { [weak self] _ in self?.refreshResumableRound() }
+        // A launch after the season (or with Normal chosen) forgets a
+        // remembered Christmas board before anything is shown.
+        forgetSeasonalChoices()
     }
 
     var policy: ContentAccessPolicy { ContentAccessPolicy(level: purchases.accessLevel) }
@@ -223,6 +228,19 @@ final class AppModel {
         guard newTheme != theme else { return }
         theme = newTheme
         audio.music.setTheme(newTheme)
+    }
+
+    /// Seasonal pictures belong to their look. When the look is Normal, a
+    /// remembered Christmas board becomes Animal Friends (same mode and
+    /// size) and a saved Christmas round is not offered. Music and Sports are
+    /// kept. The Christmas artwork itself stays in the app for next season.
+    private func forgetSeasonalChoices() {
+        let remembered = settings.lastConfiguration
+        let resolved = remembered.resolved(for: theme)
+        if resolved != remembered { settings.lastConfiguration = resolved }
+        if let round = resumableRound, !round.configuration.category.isAvailable(in: theme) {
+            resumableRound = nil
+        }
     }
 
     /// Wakes the app at the next season boundary while it stays open, and
@@ -356,7 +374,11 @@ final class AppModel {
 
     enum StartError: Error { case locked, notEnoughContent }
 
-    func startNewGame(_ configuration: GameConfiguration, startCueDelay: TimeInterval = 0) throws {
+    func startNewGame(_ requested: GameConfiguration, startCueDelay: TimeInterval = 0) throws {
+        // Only sets the current look offers: a Christmas board asked for in
+        // the Normal look (Play again after the season ended, a stale setup
+        // screen) starts as Animal Friends with the same mode and size.
+        let configuration = requested.resolved(for: theme)
         guard policy.isAvailable(configuration) else { throw StartError.locked }
         // Sports pictures are part of Full Game Unlock: a free player can't
         // start (or "play again") a Sports board.
@@ -397,6 +419,9 @@ final class AppModel {
     /// "Play again" after a completed round: the kind try_again cue, then the
     /// new round's game_start once it has finished (never overlapping).
     func playAgain(_ configuration: GameConfiguration) {
+        // The trophy is done: a change of look held back during the round
+        // (e.g. the season ended) applies before the next board is dealt.
+        applyTheme(resolvedTheme)
         do {
             try startNewGame(configuration, startCueDelay: 0.8)
             audio.play(.tryAgain)
@@ -462,7 +487,9 @@ final class AppModel {
         case .none:
             resumableRound = nil
         case .restored(let round):
-            resumableRound = round
+            // A Christmas round saved in season is not offered in the Normal
+            // look (the file stays until the next round replaces it).
+            resumableRound = round.configuration.category.isAvailable(in: theme) ? round : nil
         case .locked:
             // Valid, but needs Full Game Unlock, which is not confirmed (yet).
             // The file stays on disk; nothing is reported as broken.

@@ -179,6 +179,51 @@ final class CategoryTests: XCTestCase {
         }
     }
 
+    // MARK: Categories per look
+
+    func testNormalLookOffersNoSeasonalPictures() {
+        XCTAssertEqual(ArtworkCategory.available(in: .classic), [.animals, .music, .sports])
+        XCTAssertEqual(ArtworkCategory.available(in: .christmas), [.animals, .christmas, .music, .sports])
+        XCTAssertEqual(ArtworkCategory.allCases.filter(\.isSeasonal), [.christmas])
+    }
+
+    func testAChristmasChoiceBecomesAnimalFriendsInTheNormalLook() {
+        XCTAssertEqual(ArtworkCategory.christmas.resolved(for: .classic), .animals)
+        XCTAssertEqual(ArtworkCategory.christmas.resolved(for: .christmas), .christmas)
+        // Music and Sports are not seasonal: kept in both looks.
+        for category in [ArtworkCategory.animals, .music, .sports] {
+            XCTAssertEqual(category.resolved(for: .classic), category)
+            XCTAssertEqual(category.resolved(for: .christmas), category)
+        }
+        let board = GameConfiguration(mode: .exactPose, boardSize: .sixteen, category: .christmas)
+        XCTAssertEqual(board.resolved(for: .classic),
+                       GameConfiguration(mode: .exactPose, boardSize: .sixteen, category: .animals),
+                       "mode and size are kept")
+        XCTAssertEqual(board.resolved(for: .christmas), board)
+    }
+
+    /// Every board the Normal look can start, in every mode and size: never a
+    /// Santa card, and every picture is a real bundled artwork (no placeholder).
+    func testNormalLookBoardsNeverDealSantaCards() throws {
+        let catalog = try bundledCatalog()
+        let full = ContentAccessPolicy(level: .fullGame)
+        for remembered in ArtworkCategory.allCases {
+            for mode in GameMode.allCases {
+                for size in BoardSize.allCases {
+                    let config = GameConfiguration(mode: mode, boardSize: size, category: remembered).resolved(for: .classic)
+                    XCTAssertFalse(config.category.isSeasonal)
+                    for seed in 0..<10 {
+                        var rng = SeededGenerator(seed: UInt64(seed))
+                        let tiles = try DeckBuilder.makeBoard(configuration: config, catalog: catalog, policy: full, using: &rng)
+                        let art = tiles.map { catalog.artwork($0.pairKey) }
+                        XCTAssertFalse(art.contains { $0 == nil }, "\(config): every card has its picture")
+                        XCTAssertFalse(art.contains { $0?.poseID == "santa" }, "\(config) seed \(seed)")
+                    }
+                }
+            }
+        }
+    }
+
     func testVersion1SavedConfigurationDecodesAsAnimalFriends() throws {
         let old = #"{"mode":"exactPose","boardSize":12}"#.data(using: .utf8)!
         let config = try JSONDecoder().decode(GameConfiguration.self, from: old)

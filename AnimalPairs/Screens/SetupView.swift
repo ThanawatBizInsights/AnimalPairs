@@ -8,6 +8,7 @@ struct SetupView: View {
     @State private var board: BoardSize = .six
     @State private var lockedMessageVisible = false
     @State private var startError: String?
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
         let t = model.localizer
@@ -28,15 +29,17 @@ struct SetupView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     section(t["setup.category"]) {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 16) {
-                            ForEach(ArtworkCategory.allCases) { option in
-                                CategoryOption(title: t["category.\(option.rawValue)"],
-                                               detail: t["category.\(option.rawValue).detail"],
-                                               artwork: exampleArtwork(option.examplePose),
-                                               selected: category == option,
-                                               locked: !model.catalog.isPlayable(option, for: policy)) {
-                                    select(category: option, policy: policy)
-                                }
+                        // Only the sets this look offers: no Christmas
+                        // pictures in the Normal look.
+                        let options = ArtworkCategory.available(in: model.theme)
+                        if options.count <= 3 && sizeClass == .regular {
+                            // Three sets share the row evenly (no empty slot).
+                            HStack(spacing: 16) {
+                                ForEach(options) { categoryOption($0, policy: policy) }
+                            }
+                        } else {
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 16) {
+                                ForEach(options) { categoryOption($0, policy: policy) }
                             }
                         }
                     }
@@ -115,21 +118,54 @@ struct SetupView: View {
                 .frame(maxWidth: 900)
                 .frame(maxWidth: .infinity)
             }
-
-            Button {
-                start()
-            } label: {
-                Label(t["setup.start"], systemImage: "play.fill").frame(minWidth: 220)
-            }
-            .buttonStyle(PillowButtonStyle(kind: .primary))
-            .padding(.bottom, 20)
-            .padding(.top, 8)
+            // Start sits in an inset bar: the list scrolls behind it and gets
+            // matching bottom space, so the friends row always scrolls fully
+            // into view above the button.
+            .safeAreaInset(edge: .bottom, spacing: 0) { startBar(t) }
         }
         .onAppear {
-            let last = model.settings.lastConfiguration
+            // A remembered Christmas board shows as Animal Friends in the
+            // Normal look (mode and size are kept).
+            let last = model.settings.lastConfiguration.resolved(for: model.theme)
             category = model.catalog.isPlayable(last.category, for: policy) ? last.category : .animals
             mode = policy.isAvailable(last.mode) ? last.mode : .classic
             board = policy.isAvailable(last.boardSize) ? last.boardSize : .six
+        }
+        .onChange(of: model.theme) { _, newTheme in
+            // The season can end while this screen is open.
+            category = category.resolved(for: newTheme)
+        }
+    }
+
+    private func categoryOption(_ option: ArtworkCategory, policy: ContentAccessPolicy) -> some View {
+        let t = model.localizer
+        return CategoryOption(title: t["category.\(option.rawValue)"],
+                              detail: t["category.\(option.rawValue).detail"],
+                              artwork: exampleArtwork(option.examplePose),
+                              selected: category == option,
+                              locked: !model.catalog.isPlayable(option, for: policy)) {
+            select(category: option, policy: policy)
+        }
+    }
+
+    private func startBar(_ t: Localizer) -> some View {
+        let fade = model.theme == .christmas ? Palette.snow : Palette.cream
+        return Button {
+            start()
+        } label: {
+            Label(t["setup.start"], systemImage: "play.fill").frame(minWidth: 220)
+        }
+        .buttonStyle(PillowButtonStyle(kind: .primary))
+        .padding(.top, 16)
+        .padding(.bottom, 20)
+        .frame(maxWidth: .infinity)
+        .background {
+            LinearGradient(stops: [.init(color: fade.opacity(0), location: 0),
+                                   .init(color: fade.opacity(0.9), location: 0.4),
+                                   .init(color: fade.opacity(0.9), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea(edges: .bottom)
+                .allowsHitTesting(false)
         }
     }
 
@@ -212,7 +248,8 @@ struct SetupView: View {
 
     private func start() {
         do {
-            try model.startNewGame(GameConfiguration(mode: mode, boardSize: board, category: category))
+            try model.startNewGame(GameConfiguration(mode: mode, boardSize: board,
+                                                     category: category.resolved(for: model.theme)))
         } catch AppModel.StartError.locked {
             lockedMessageVisible = true
         } catch {

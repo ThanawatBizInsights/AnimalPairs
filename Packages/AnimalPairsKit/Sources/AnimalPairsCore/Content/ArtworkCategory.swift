@@ -20,6 +20,27 @@ public enum ArtworkCategory: String, Codable, Sendable, CaseIterable, Identifiab
 
     public var id: String { rawValue }
 
+    /// Seasonal sets are offered only in their look: Christmas pictures only
+    /// in the Christmas look. Their artwork stays in the app for next season.
+    public var isSeasonal: Bool { self == .christmas }
+
+    /// The sets the setup screen offers in `theme`, in display order. Normal
+    /// offers Animal Friends, Music and Sports; Christmas adds Christmas.
+    /// Music and Sports are not seasonal and stay in both looks.
+    public static func available(in theme: AppTheme) -> [ArtworkCategory] {
+        allCases.filter { $0.isAvailable(in: theme) }
+    }
+
+    public func isAvailable(in theme: AppTheme) -> Bool {
+        !isSeasonal || theme == .christmas
+    }
+
+    /// This set if `theme` offers it, otherwise Animal Friends (e.g. a
+    /// remembered Christmas choice once the look is Normal again).
+    public func resolved(for theme: AppTheme) -> ArtworkCategory {
+        isAvailable(in: theme) ? self : .animals
+    }
+
     /// The poses that belong to this category.
     public var poses: Set<PoseID> {
         switch self {

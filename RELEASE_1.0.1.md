@@ -149,6 +149,22 @@ starting a build. Nothing was archived, uploaded or submitted.
   pictures…") remains accurate.
 * The chosen category is remembered with the last board; a round saved by
   1.0 (no category) loads as Animal Friends.
+* **Christmas pictures only in the Christmas look (10 Dec fix).** The Normal look offers
+  Animal Friends, Music and Sports; the Christmas look adds Christmas
+  (`ArtworkCategory.available(in:)`). Music and Sports are not seasonal and stay all year.
+  When the look turns Normal (by hand, the season ending, a launch or a return to the app
+  after 6 January), a remembered Christmas board becomes Animal Friends with the same mode
+  and size, so no Santa card is dealt and nothing shows a missing picture. Every new board,
+  Play again included, is checked against the current look; a change held back during a round
+  applies before Play again deals the next board. A Christmas round saved in season is not
+  offered in the Normal look (the file is kept, not reported as broken). The Santa art,
+  snowy backgrounds, card back and music stay in the app for next season.
+* **Setup Start bar.** Start sits in a bar at the bottom with a soft fade (cream in Normal,
+  snow in Christmas). The list scrolls behind it and gets matching bottom space, so the
+  "Animal friends" row and its count always scroll fully into view above the button. On
+  iPad the three Normal sets share the row evenly. Layout previews (not simulator
+  screenshots): `Design/Previews/1.0.1-seasonal/setup_normal_vs_christmas_*`, from
+  `python3 Tools/setup/setup_preview.py Design/Previews/1.0.1-seasonal/`.
 
 ### Setup examples fixed
 * **Classic** used to show Momo and Iris side by side, which is not a pair. It
@@ -379,8 +395,24 @@ Run it:
 - [ ] The everyday icon (Momo, Iris and Nori with the lavender paw card, no Santa outfits) shows on the
       Home Screen in every look. Delete the app first if an older icon is cached.
 - [ ] Everyday look:
-  - [ ] Home, Setup, game, pause, results and Parents look exactly like 1.0;
+  - [ ] Home, game, pause, results and Parents look exactly like 1.0; Setup shows the 1.0 screen plus
+        "Which pictures?" with **Animal Friends, Music and Sports only** (no Christmas card, no Santa
+        Momo anywhere);
   - [ ] the music is the 1.0 music.
+- [ ] **Christmas never leaks into Normal:**
+  - [ ] in Christmas, choose Christmas · Classic · 12 → play a board (Santa cards); go Home, tap the
+        snowflake → Normal; Play → Setup shows Animal Friends selected with Classic · 12 kept; Start →
+        no Santa cards, no question-mark placeholders; music is the everyday music;
+  - [ ] snowflake back to Christmas → the Christmas set is offered again and deals Santa cards;
+  - [ ] Christmas board chosen, then relaunch with Normal chosen → Setup shows Animal Friends;
+  - [ ] set 6 Jan 23:55, start a Christmas round, wait past midnight, finish it → **Play again**
+        deals an Animal Friends board in the Normal look (same mode and size);
+  - [ ] set 6 Jan 22:00 with a Christmas board chosen, send the app to the background, set 7 Jan,
+        return → Normal look, Setup shows Animal Friends;
+  - [ ] Music and Sports boards work in both looks (Sports needs Full Game Unlock).
+- [ ] **Setup Start bar** (iPad portrait and landscape, iPhone SE and a large iPhone, both looks): scroll
+      to the end → the Animal friends row and "N pictures to play with" are fully visible above Start;
+      the row still scrolls sideways.
 - [ ] **Seasonal default** (set the device date in Settings → General → Date & Time, *Set Automatically* off;
       the window is Bangkok time, so on a device set to Bangkok the dates below are exact):
   - [ ] fresh install with today's date (10 Dec): Parents → Settings → Look says **Automatic** and the

@@ -64,4 +64,12 @@ public struct GameConfiguration: Codable, Hashable, Sendable {
     }
 
     public static let starter = GameConfiguration(mode: .classic, boardSize: .six)
+
+    /// The same board with a set `theme` offers: a Christmas board becomes
+    /// Animal Friends in the Normal look (mode and size are kept).
+    public func resolved(for theme: AppTheme) -> GameConfiguration {
+        var copy = self
+        copy.category = category.resolved(for: theme)
+        return copy
+    }
 }

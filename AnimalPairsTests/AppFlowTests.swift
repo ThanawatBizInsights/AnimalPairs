@@ -487,7 +487,8 @@ final class AppFlowTests: XCTestCase {
     }
 
     func testCategoriesOnTheFreeTier() throws {
-        let model = AppTestSupport.makeModel()
+        // In season, so the Christmas set is on offer.
+        let model = AppTestSupport.makeModel(now: { AppTestSupport.inSeason })
         guard !model.purchases.isUnlocked else { throw XCTSkip("simulator already holds Full Game Unlock") }
         for category in [ArtworkCategory.animals, .christmas, .music] {
             for size in [BoardSize.six, .twelve] {
@@ -503,5 +504,128 @@ final class AppFlowTests: XCTestCase {
         }
         XCTAssertEqual(model.purchases.flowState, .idle, "no purchase sheet")
     }
-}
 
+    // MARK: Christmas pictures only in the Christmas look
+
+    private func poses(_ model: AppModel) -> [PoseID?] {
+        model.session?.state.tiles.map { model.catalog.artwork($0.pairKey)?.poseID } ?? []
+    }
+
+    private func assertNoSantaCards(_ model: AppModel, _ label: String, file: StaticString = #filePath, line: UInt = #line) {
+        let dealt = poses(model)
+        XCTAssertFalse(dealt.isEmpty, label, file: file, line: line)
+        XCTAssertFalse(dealt.contains(nil), "\(label): every card has its picture", file: file, line: line)
+        XCTAssertFalse(dealt.contains("santa"), "\(label): no Santa cards", file: file, line: line)
+    }
+
+    private let christmasTwelve = GameConfiguration(mode: .classic, boardSize: .twelve, category: .christmas)
+
+    func testSwitchingLooksBothWaysChangesTheSetsAndTheDeck() throws {
+        let model = AppTestSupport.makeModel(now: { AppTestSupport.inSeason })
+        model.start()
+        XCTAssertEqual(model.theme, .christmas)
+        try model.startNewGame(christmasTwelve)
+        XCTAssertTrue(poses(model).allSatisfy { $0 == "santa" }, "Christmas look: Santa cards")
+        model.goHome()
+
+        model.toggleChristmasTheme()                                   // → Normal
+        XCTAssertEqual(model.theme, .classic)
+        XCTAssertEqual(model.settings.lastConfiguration,
+                       GameConfiguration(mode: .classic, boardSize: .twelve, category: .animals),
+                       "the remembered Christmas board becomes Animal Friends, same mode and size")
+        try model.startNewGame(christmasTwelve)                        // e.g. a stale request
+        XCTAssertEqual(model.session?.configuration.category, .animals)
+        assertNoSantaCards(model, "Normal look")
+        XCTAssertEqual(model.audio.music.theme, .classic, "everyday music")
+        model.goHome()
+
+        model.toggleChristmasTheme()                                   // → Christmas again
+        XCTAssertEqual(model.theme, .christmas)
+        try model.startNewGame(christmasTwelve)
+        XCTAssertEqual(model.session?.configuration.category, .christmas, "offered again in the Christmas look")
+        XCTAssertTrue(poses(model).allSatisfy { $0 == "santa" })
+        XCTAssertEqual(model.audio.music.wantedTrack, .christmasGame)
+    }
+
+    func testMusicAndSportsStayInBothLooks() throws {
+        let model = AppTestSupport.makeModel(now: { AppTestSupport.inSeason })
+        for look in [AppTheme.christmas, .classic] {
+            model.setTheme(look)
+            XCTAssertTrue(ArtworkCategory.available(in: look).contains(.music))
+            XCTAssertTrue(ArtworkCategory.available(in: look).contains(.sports))
+            try model.startNewGame(GameConfiguration(mode: .classic, boardSize: .six, category: .music))
+            XCTAssertEqual(model.session?.configuration.category, .music, "\(look)")
+            XCTAssertTrue(poses(model).allSatisfy { $0 == "violin" }, "\(look)")
+            model.goHome()
+        }
+        XCTAssertEqual(model.settings.lastConfiguration.category, .music, "Music is remembered after Christmas")
+    }
+
+    func testRelaunchAfterTheSeasonForgetsTheChristmasBoard() throws {
+        let defaults = AppTestSupport.isolatedDefaults()
+        let december = AppTestSupport.makeModel(defaults: defaults, now: { AppTestSupport.inSeason })
+        try december.startNewGame(christmasTwelve)
+        XCTAssertEqual(december.settings.lastConfiguration.category, .christmas)
+
+        let january = AppTestSupport.makeModel(defaults: defaults, now: { AppTestSupport.bangkok(2027, 1, 7, 9) })
+        XCTAssertEqual(january.theme, .classic)
+        XCTAssertEqual(january.settings.lastConfiguration.category, .animals, "replaced at launch")
+        XCTAssertEqual(SettingsStore(defaults: defaults).lastConfiguration.category, .animals, "and saved")
+        january.goToSetup()
+        try january.startNewGame(january.settings.lastConfiguration)
+        assertNoSantaCards(january, "first board after the season")
+    }
+
+    func testReturningToTheAppAfterTheSeasonEndedForgetsTheChristmasBoard() throws {
+        let clock = TestClock(AppTestSupport.bangkok(2027, 1, 6, 22))
+        let model = AppTestSupport.makeModel(now: clock.now)
+        model.start()
+        try model.startNewGame(christmasTwelve)
+        model.goToSetup()
+        model.scenePhaseChanged(.background)
+        clock.date = AppTestSupport.bangkok(2027, 1, 7, 8)              // overnight in the background
+        model.scenePhaseChanged(.active)
+        XCTAssertEqual(model.theme, .classic)
+        XCTAssertEqual(model.settings.lastConfiguration.category, .animals)
+        XCTAssertEqual(model.audio.music.theme, .classic)
+        try model.startNewGame(christmasTwelve)
+        assertNoSantaCards(model, "after returning on 7 January")
+    }
+
+    func testPlayAgainAfterTheSeasonEndedMidRoundDealsNoSantaCards() throws {
+        let clock = TestClock(AppTestSupport.bangkok(2027, 1, 6, 23, 55))
+        let model = AppTestSupport.makeModel(now: clock.now)
+        model.start()
+        try model.startNewGame(christmasTwelve)
+        clock.date = AppTestSupport.bangkok(2027, 1, 7, 0, 5)
+        model.refreshTheme()
+        XCTAssertEqual(model.theme, .christmas, "the round in progress keeps its look")
+        XCTAssertTrue(poses(model).allSatisfy { $0 == "santa" }, "and its cards")
+        model.playAgain(christmasTwelve)                                 // the trophy's Play again
+        XCTAssertEqual(model.theme, .classic, "the held-back change applies before the next board")
+        XCTAssertEqual(model.route, .game)
+        XCTAssertEqual(model.session?.configuration, GameConfiguration(mode: .classic, boardSize: .twelve, category: .animals))
+        assertNoSantaCards(model, "Play again on 7 January")
+        XCTAssertEqual(model.audio.music.theme, .classic)
+    }
+
+    func testASavedChristmasRoundIsNotOfferedInTheNormalLook() throws {
+        let directory = AppTestSupport.temporaryDirectory()
+        let december = AppTestSupport.makeModel(snapshotDirectory: directory, now: { AppTestSupport.inSeason })
+        try december.startNewGame(christmasTwelve)
+        december.scenePhaseChanged(.background)
+        XCTAssertTrue(RoundSnapshotStore(directory: directory).hasSnapshot)
+
+        let june = AppTestSupport.makeModel(snapshotDirectory: directory)
+        june.refreshResumableRound()
+        XCTAssertNil(june.resumableRound, "no Santa cards in the Normal look")
+        june.resumeSavedGame()
+        XCTAssertNil(june.session)
+        XCTAssertTrue(RoundSnapshotStore(directory: directory).hasSnapshot, "kept, not reported as broken")
+        XCTAssertNil(june.snapshotNotice)
+
+        let nextDecember = AppTestSupport.makeModel(snapshotDirectory: directory, now: { AppTestSupport.inSeason })
+        nextDecember.refreshResumableRound()
+        XCTAssertNotNil(nextDecember.resumableRound, "still valid in the Christmas look")
+    }
+}
