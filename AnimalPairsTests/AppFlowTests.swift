@@ -359,50 +359,65 @@ final class AppFlowTests: XCTestCase {
 
     // MARK: 1.0.1 Christmas look and picture categories
 
-    func testAutomaticShowsChristmasOnlyInTheSeason() {
-        let defaults = AppTestSupport.isolatedDefaults()
-        let summer = AppTestSupport.makeModel(defaults: defaults)
-        XCTAssertEqual(summer.themePreference, .automatic, "every install starts on Automatic")
-        XCTAssertEqual(summer.theme, .classic, "Normal outside 1 December – 6 January")
-        XCTAssertEqual(summer.audio.music.theme, .classic)
-        let december = AppTestSupport.makeModel(defaults: defaults, now: { AppTestSupport.inSeason })
-        XCTAssertEqual(december.theme, .christmas, "Christmas in season, with no choice made")
-        XCTAssertEqual(december.audio.music.theme, .christmas, "and its music")
-        let newYear = AppTestSupport.makeModel(defaults: defaults, now: { AppTestSupport.bangkok(2027, 1, 6, 23, 59) })
-        XCTAssertEqual(newYear.theme, .christmas, "still Christmas on 6 January")
-        let after = AppTestSupport.makeModel(defaults: defaults, now: { AppTestSupport.bangkok(2027, 1, 7) })
-        XCTAssertEqual(after.theme, .classic, "Normal again from 7 January, Bangkok time")
+    func testTheLookFollowsTheDateEitherSideOfEachBoundary() {
+        // Bangkok wall-clock times (AppTestSupport.bangkok) and the look.
+        let cases: [(Date, AppTheme, String)] = [
+            (AppTestSupport.bangkok(2026, 11, 30, 23, 59), .classic, "30 November 23:59"),
+            (AppTestSupport.bangkok(2026, 12, 1, 0, 0), .christmas, "1 December 00:00"),
+            (AppTestSupport.bangkok(2026, 12, 31, 23, 59), .christmas, "New Year's Eve"),
+            (AppTestSupport.bangkok(2027, 1, 1, 0, 0), .christmas, "New Year's Day"),
+            (AppTestSupport.bangkok(2027, 1, 6, 23, 59), .christmas, "6 January 23:59"),
+            (AppTestSupport.bangkok(2027, 1, 7, 0, 0), .classic, "7 January 00:00"),
+            (AppTestSupport.outOfSeason, .classic, "June"),
+        ]
+        for (date, look, label) in cases {
+            let model = AppTestSupport.makeModel(now: { date })
+            XCTAssertEqual(model.theme, look, label)
+            XCTAssertEqual(model.audio.music.theme, look, "\(label): music too")
+        }
     }
 
-    func testAChoiceMadeByHandStaysUntilAutomaticIsChosenAgain() {
+    func testSavedManualLooksFromEarlierTestBuildsAreDeletedAndNeverForceALook() throws {
+        let directory = AppTestSupport.temporaryDirectory()
         let defaults = AppTestSupport.isolatedDefaults()
-        let december = { AppTestSupport.inSeason }
-        let model = AppTestSupport.makeModel(defaults: defaults, now: december)
-        XCTAssertEqual(model.theme, .christmas)
-        model.toggleChristmasTheme()                       // Home's snowflake
-        XCTAssertEqual(model.theme, .classic)
-        XCTAssertEqual(model.themePreference, .classic, "saved as a choice")
-        let relaunched = AppTestSupport.makeModel(defaults: defaults, now: december)
-        XCTAssertEqual(relaunched.theme, .classic, "remembered after a relaunch, even in season")
-        relaunched.setTheme(.christmas)
-        XCTAssertEqual(AppTestSupport.makeModel(defaults: defaults).theme, .christmas,
-                       "a Christmas choice stays on all year")
-        relaunched.setThemePreference(.automatic)          // Parents › Look › Automatic
-        XCTAssertEqual(relaunched.theme, .christmas, "Automatic in December")
-        XCTAssertEqual(AppTestSupport.makeModel(defaults: defaults).theme, .classic, "Automatic in June")
-    }
+        // Progress and purchase cache from before the update.
+        let before = AppTestSupport.makeModel(snapshotDirectory: directory, defaults: defaults)
+        before.setSoundEnabled(false)
+        try before.startNewGame(GameConfiguration(mode: .classic, boardSize: .twelve))
+        before.scenePhaseChanged(.background)
+        XCTAssertTrue(RoundSnapshotStore(directory: directory).hasSnapshot)
+        let purchaseCacheKey = "purchases.fullGameUnlock.verified"
+        defaults.set(Data("cached".utf8), forKey: purchaseCacheKey)
 
-    func testOldTestBuildChoiceIsDiscarded() {
-        let defaults = AppTestSupport.isolatedDefaults()
-        defaults.set("christmas", forKey: "settings.theme")   // unreleased 1.0.1 test builds
-        let model = AppTestSupport.makeModel(defaults: defaults)
-        XCTAssertEqual(model.themePreference, .automatic)
-        XCTAssertNil(defaults.string(forKey: "settings.theme"))
+        // (saved choice, date, look the calendar gives)
+        let cases: [(String, Date, AppTheme, String)] = [
+            ("christmas", AppTestSupport.outOfSeason, .classic, "Christmas cannot be forced in June"),
+            ("christmas", AppTestSupport.bangkok(2027, 1, 7, 0, 0), .classic, "nor kept after 6 January"),
+            ("classic", AppTestSupport.inSeason, .christmas, "Normal cannot hide the season either"),
+            ("automatic", AppTestSupport.inSeason, .christmas, "Automatic was the default"),
+            ("nonsense", AppTestSupport.outOfSeason, .classic, "an unknown value"),
+        ]
+        for (saved, date, look, label) in cases {
+            defaults.set(saved, forKey: "settings.themePreference")
+            defaults.set("christmas", forKey: "settings.theme")       // the oldest test builds
+            let model = AppTestSupport.makeModel(snapshotDirectory: directory, defaults: defaults, now: { date })
+            XCTAssertEqual(model.theme, look, label)
+            XCTAssertNil(defaults.object(forKey: "settings.themePreference"), "\(label): deleted at launch")
+            XCTAssertNil(defaults.object(forKey: "settings.theme"))
+        }
+
+        let after = AppTestSupport.makeModel(snapshotDirectory: directory, defaults: defaults)
+        after.refreshResumableRound()
+        XCTAssertNotNil(after.resumableRound, "the saved round is still offered")
+        XCTAssertFalse(after.settings.soundEnabled, "other settings kept")
+        XCTAssertEqual(after.settings.lastConfiguration.boardSize, .twelve)
+        XCTAssertEqual(defaults.data(forKey: purchaseCacheKey), Data("cached".utf8), "purchase cache untouched")
     }
 
     func testTheSeasonTurnsOnTimeButNeverDuringARound() throws {
         let clock = TestClock(AppTestSupport.bangkok(2027, 1, 6, 23, 50))
-        let model = AppTestSupport.makeModel(now: clock.now)
+        let icon = FakeAppIcon(showing: SeasonalAppIcon.christmasIconName)
+        let model = AppTestSupport.makeModel(now: clock.now, icon: icon)
         model.start()
         XCTAssertEqual(model.theme, .christmas)
         try model.startNewGame(GameConfiguration(mode: .classic, boardSize: .six))
@@ -411,25 +426,131 @@ final class AppFlowTests: XCTestCase {
         model.refreshTheme()                                 // midnight timer or foreground
         XCTAssertEqual(model.theme, .christmas, "the round keeps its look")
         XCTAssertEqual(model.audio.music.wantedTrack, .christmasGame, "and its music")
+        XCTAssertTrue(icon.requests.isEmpty, "no icon alert over a round")
         model.goHome()
         XCTAssertEqual(model.theme, .classic, "the new season shows on the next screen")
         XCTAssertEqual(model.audio.music.theme, .classic)
         XCTAssertEqual(model.audio.music.wantedTrack, .playground)
+        XCTAssertEqual(icon.requests, [nil], "and the everyday icon is asked for")
 
         clock.date = AppTestSupport.bangkok(2027, 12, 1, 0, 0)
         model.scenePhaseChanged(.active)                     // back from the background
         XCTAssertEqual(model.theme, .christmas, "next year it comes back by itself")
+        XCTAssertEqual(icon.requests, [nil, SeasonalAppIcon.christmasIconName])
     }
 
-    func testChoosingALookByHandMidRoundShowsAtOnce() throws {
-        let model = AppTestSupport.makeModel()
+    func testTheSeasonChangesWhileTheAppStaysOpen() {
+        let clock = TestClock(AppTestSupport.bangkok(2026, 11, 30, 23, 59))
+        let icon = FakeAppIcon()
+        let model = AppTestSupport.makeModel(now: clock.now, icon: icon)
         model.start()
-        try model.startNewGame(GameConfiguration(mode: .classic, boardSize: .six))
-        let state = model.session?.state
-        model.setTheme(.christmas)
+        XCTAssertEqual(model.theme, .classic)
+        clock.date = AppTestSupport.bangkok(2026, 12, 1, 0, 0)
+        // What iOS posts at midnight (the app's own timer does the same).
+        NotificationCenter.default.post(name: .NSCalendarDayChanged, object: nil)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.2))
         XCTAssertEqual(model.theme, .christmas)
-        XCTAssertEqual(model.route, .game, "the round goes on")
-        XCTAssertEqual(model.session?.state, state, "untouched")
+        XCTAssertEqual(icon.requests, [SeasonalAppIcon.christmasIconName])
+    }
+
+    // MARK: Christmas alternate app icon
+
+    func testTheIconIsAskedForOnlyWhenItMustChange() {
+        let christmasIcon = SeasonalAppIcon.christmasIconName
+        let icon = FakeAppIcon()                                     // primary icon showing
+        let december = AppTestSupport.makeModel(now: { AppTestSupport.inSeason }, icon: icon)
+        XCTAssertTrue(icon.requests.isEmpty, "nothing before start()")
+        december.start()
+        XCTAssertEqual(icon.requests, [christmasIcon], "launch in season: one request")
+        for _ in 0..<3 { december.scenePhaseChanged(.active) }
+        december.refreshTheme()
+        december.goToSetup()
+        december.goHome()
+        XCTAssertEqual(icon.requests, [christmasIcon], "never repeated, so Apple's alert shows once")
+
+        let relaunch = AppTestSupport.makeModel(now: { AppTestSupport.inSeason }, icon: FakeAppIcon(showing: christmasIcon))
+        relaunch.start()
+        relaunch.scenePhaseChanged(.active)
+        XCTAssertEqual(relaunch.appIcon.requestCount, 0, "already the Christmas icon")
+
+        let june = FakeAppIcon()
+        AppTestSupport.makeModel(icon: june).start()
+        XCTAssertTrue(june.requests.isEmpty, "outside the season a fresh install never sees an alert")
+
+        let january = FakeAppIcon(showing: christmasIcon)
+        AppTestSupport.makeModel(now: { AppTestSupport.bangkok(2027, 1, 7, 8) }, icon: january).start()
+        XCTAssertEqual(january.requests, [nil], "after the season: nil asks for the everyday icon")
+    }
+
+    func testTheIconWaitsUntilTheOpeningVideoHasFinished() {
+        let icon = FakeAppIcon()
+        let model = AppTestSupport.makeModel(playsOpeningVideo: true, now: { AppTestSupport.inSeason }, icon: icon)
+        model.start()
+        XCTAssertEqual(model.route, .opening)
+        model.scenePhaseChanged(.active)
+        XCTAssertTrue(icon.requests.isEmpty, "Apple's alert never covers the opening video")
+        model.finishOpening()
+        XCTAssertEqual(icon.requests, [SeasonalAppIcon.christmasIconName], "asked for on Home")
+    }
+
+    /// Reads the built app's Info.plist as written by Xcode from the icon
+    /// build settings (`ASSETCATALOG_COMPILER_APPICON_NAME`,
+    /// `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`), with its raw iPhone
+    /// and iPad keys.
+    func testTheBuiltAppListsTheChristmasIconAsAnAlternateForIPhoneAndIPad() throws {
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "Info", withExtension: "plist"))
+        let data = try Data(contentsOf: url)
+        let raw = try PropertyListSerialization.propertyList(from: data, format: nil)
+        let plist = try XCTUnwrap(raw as? [String: Any])
+        for key in ["CFBundleIcons", "CFBundleIcons~ipad"] {
+            let icons = try XCTUnwrap(plist[key] as? [String: Any], "\(key) generated by Xcode")
+            let primary = try XCTUnwrap(icons["CFBundlePrimaryIcon"] as? [String: Any], key)
+            XCTAssertEqual(primary["CFBundleIconName"] as? String, "AppIcon", "\(key): the everyday icon is primary")
+            let alternates = try XCTUnwrap(icons["CFBundleAlternateIcons"] as? [String: Any], key)
+            XCTAssertEqual(Array(alternates.keys), [SeasonalAppIcon.christmasIconName], "\(key): only the Christmas icon")
+            let christmas = try XCTUnwrap(alternates[SeasonalAppIcon.christmasIconName] as? [String: Any], key)
+            XCTAssertEqual(christmas["CFBundleIconName"] as? String, SeasonalAppIcon.christmasIconName, key)
+        }
+    }
+
+    func testIconProblemsNeverDisturbTheGame() throws {
+        // Not active yet (e.g. still launching): wait for the foreground.
+        let waiting = FakeAppIcon()
+        waiting.canChangeIconNow = false
+        let model = AppTestSupport.makeModel(now: { AppTestSupport.inSeason }, icon: waiting)
+        model.start()
+        XCTAssertTrue(waiting.requests.isEmpty)
+        waiting.canChangeIconNow = true
+        model.scenePhaseChanged(.active)
+        XCTAssertEqual(waiting.requests, [SeasonalAppIcon.christmasIconName])
+
+        // A device without alternate icons: the look still changes.
+        let unsupported = FakeAppIcon()
+        unsupported.supportsAlternateIcons = false
+        let plain = AppTestSupport.makeModel(now: { AppTestSupport.inSeason }, icon: unsupported)
+        plain.start()
+        XCTAssertTrue(unsupported.requests.isEmpty)
+        XCTAssertEqual(plain.theme, .christmas)
+        try plain.startNewGame(christmasTwelve)
+
+        // iOS reports an error: nothing shown, the game goes on, the next
+        // foreground tries once more.
+        struct IconRefused: Error {}
+        let failing = FakeAppIcon()
+        failing.failure = IconRefused()
+        let unlucky = AppTestSupport.makeModel(now: { AppTestSupport.inSeason }, icon: failing)
+        unlucky.start()
+        XCTAssertEqual(failing.requests.count, 1, "no retry loop")
+        XCTAssertNotNil(unlucky.appIcon.lastError)
+        XCTAssertEqual(unlucky.theme, .christmas)
+        try unlucky.startNewGame(christmasTwelve)
+        XCTAssertEqual(unlucky.route, .game)
+        unlucky.goHome()
+        XCTAssertEqual(failing.requests.count, 1, "not retried on every screen change")
+        failing.failure = nil
+        unlucky.scenePhaseChanged(.active)
+        XCTAssertEqual(failing.requests.count, 2)
+        XCTAssertEqual(failing.alternateIconName, SeasonalAppIcon.christmasIconName)
     }
 
     func testPlayOpensTheSetupScreenOnlyOnce() {
@@ -444,20 +565,17 @@ final class AppFlowTests: XCTestCase {
         XCTAssertEqual(model.route, .setup, "the everyday button still opens it straight away")
     }
 
-    func testTurningTheChristmasLookOffInTheBuildShowsTheEverydayLook() {
+    func testTurningTheChristmasLookOffInTheBuildShowsTheEverydayLookAndIcon() {
         let defaults = AppTestSupport.isolatedDefaults()
-        AppTestSupport.makeModel(defaults: defaults).setTheme(.christmas)
+        defaults.set("christmas", forKey: "settings.themePreference")
+        let icon = FakeAppIcon(showing: SeasonalAppIcon.christmasIconName)   // left over from an earlier build
         let offBuild = AppTestSupport.makeModel(defaults: defaults, christmasLookAvailable: false,
-                                                now: { AppTestSupport.inSeason })
+                                                now: { AppTestSupport.inSeason }, icon: icon)
         XCTAssertFalse(offBuild.isChristmasLookAvailable)
         XCTAssertEqual(offBuild.theme, .classic, "a saved choice and the season are both ignored")
-        offBuild.toggleChristmasTheme()
-        offBuild.setTheme(.christmas)
-        offBuild.setThemePreference(.automatic)
-        XCTAssertEqual(offBuild.theme, .classic, "nothing can switch it on")
         XCTAssertEqual(offBuild.audio.music.theme, .classic, "everyday music")
-        XCTAssertEqual(AppTestSupport.makeModel(defaults: defaults).theme, .christmas,
-                       "the saved choice comes back when a later build offers the look again")
+        offBuild.start()
+        XCTAssertEqual(icon.requests, [nil], "and the everyday icon")
     }
 
     func testChristmasLookBuildSettingValues() {
@@ -524,15 +642,17 @@ final class AppFlowTests: XCTestCase {
 
     private let christmasTwelve = GameConfiguration(mode: .classic, boardSize: .twelve, category: .christmas)
 
-    func testSwitchingLooksBothWaysChangesTheSetsAndTheDeck() throws {
-        let model = AppTestSupport.makeModel(now: { AppTestSupport.inSeason })
+    func testTheSeasonChangingBothWaysChangesTheSetsAndTheDeck() throws {
+        let clock = TestClock(AppTestSupport.inSeason)
+        let model = AppTestSupport.makeModel(now: clock.now)
         model.start()
         XCTAssertEqual(model.theme, .christmas)
         try model.startNewGame(christmasTwelve)
         XCTAssertTrue(poses(model).allSatisfy { $0 == "santa" }, "Christmas look: Santa cards")
         model.goHome()
 
-        model.toggleChristmasTheme()                                   // → Normal
+        clock.date = AppTestSupport.bangkok(2027, 1, 7, 9)              // → Normal
+        model.refreshTheme()
         XCTAssertEqual(model.theme, .classic)
         XCTAssertEqual(model.settings.lastConfiguration,
                        GameConfiguration(mode: .classic, boardSize: .twelve, category: .animals),
@@ -543,7 +663,8 @@ final class AppFlowTests: XCTestCase {
         XCTAssertEqual(model.audio.music.theme, .classic, "everyday music")
         model.goHome()
 
-        model.toggleChristmasTheme()                                   // → Christmas again
+        clock.date = AppTestSupport.bangkok(2027, 12, 1, 9)             // → Christmas again
+        model.refreshTheme()
         XCTAssertEqual(model.theme, .christmas)
         try model.startNewGame(christmasTwelve)
         XCTAssertEqual(model.session?.configuration.category, .christmas, "offered again in the Christmas look")
@@ -552,9 +673,12 @@ final class AppFlowTests: XCTestCase {
     }
 
     func testMusicAndSportsStayInBothLooks() throws {
-        let model = AppTestSupport.makeModel(now: { AppTestSupport.inSeason })
-        for look in [AppTheme.christmas, .classic] {
-            model.setTheme(look)
+        let clock = TestClock(AppTestSupport.inSeason)
+        let model = AppTestSupport.makeModel(now: clock.now)
+        for (look, date) in [(AppTheme.christmas, AppTestSupport.inSeason), (.classic, AppTestSupport.outOfSeason)] {
+            clock.date = date
+            model.refreshTheme()
+            XCTAssertEqual(model.theme, look)
             XCTAssertTrue(ArtworkCategory.available(in: look).contains(.music))
             XCTAssertTrue(ArtworkCategory.available(in: look).contains(.sports))
             try model.startNewGame(GameConfiguration(mode: .classic, boardSize: .six, category: .music))

@@ -51,7 +51,8 @@ final class ConfigurationTests: XCTestCase {
         let model = AppModel(settings: SettingsStore(defaults: AppTestSupport.isolatedDefaults()),
                              history: SwiftDataCompletionStore.inMemory(),
                              snapshots: RoundSnapshotStore(directory: AppTestSupport.temporaryDirectory()),
-                             playsOpeningVideo: false, audioSession: AppTestSupport.activeSession())
+                             playsOpeningVideo: false, audioSession: AppTestSupport.activeSession(),
+                             iconController: FakeAppIcon())
         XCTAssertEqual(model.configuration.supportURL?.absoluteString, Self.supportURL)
         XCTAssertEqual(model.configuration.privacyPolicyURL?.absoluteString, Self.privacyPolicyURL)
     }

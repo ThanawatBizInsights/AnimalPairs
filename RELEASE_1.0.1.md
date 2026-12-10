@@ -1,7 +1,13 @@
-# Animal Pairs 1.0.1 — Christmas update (local testing handoff)
+# Animal Pairs 1.0.1 — Christmas update
 
-Status: **for local testing only.** Nothing has been merged, pushed to the
-release branch, archived, uploaded, submitted or built in Xcode Cloud.
+Status (10 Dec 2026):
+* Branch `christmas-1.0.1` is on GitHub. Every push to it starts the Xcode Cloud workflow
+  **"1.0.1 Christmas – Internal TestFlight"** (Test, Archive, internal TestFlight).
+* **Build 24** (`d5f7532`) passed every test and archived. The approved 1.0 release branch was never
+  changed, merged into or rebuilt.
+* The seasonal-icon change below (date-only look, Christmas alternate icon, no manual Look
+  controls) is **committed locally only**. It has not been pushed, built in Xcode Cloud or uploaded.
+* Nothing has been submitted to App Review.
 
 ## 1. Version 1.0 (approved, live) — preserved and identified
 
@@ -35,46 +41,94 @@ No history was rewritten; no tag, branch or build of 1.0 was touched.
 
 ### Where it is
 
-Pushed on 10 Dec 2026, at your request, to its own GitHub branch
-**`christmas-1.0.1`** (github.com/ThanawatBizInsights/AnimalPairs). The approved
-release branch `claude/animal-pairs-ipad-game-w6w7n5` is still at `3644c0e`; nothing
-was merged into it. Xcode Cloud's start conditions live in App Store Connect, so
-check there that no workflow builds "Any branch" before you rely on a push never
-starting a build. Nothing was archived, uploaded or submitted.
+On its own GitHub branch **`christmas-1.0.1`**
+(github.com/ThanawatBizInsights/AnimalPairs), pushed only when you approve each push. The
+approved release branch `claude/animal-pairs-ipad-game-w6w7n5` is still at `3644c0e`;
+nothing was merged into it. **A push to `christmas-1.0.1` starts the Xcode Cloud workflow
+"1.0.1 Christmas – Internal TestFlight"**, which tests, archives and distributes to internal
+TestFlight testers. Builds 15–24 came from such pushes (see the table in section 6). Nothing
+has been submitted to App Review.
 
 ## 3. What changed
 
-### Seasonal Christmas look (Automatic by default)
-**How the look is chosen** (Parents → Settings → **Look**: *Automatic*, *Normal* or *Christmas*):
+### Seasonal Christmas look and app icon (by date only)
+**The calendar decides; there is nothing to choose.**
 
-| Choice | What shows | Saved as |
+| Date (Asia/Bangkok, UTC+7) | In the app | Home Screen icon |
 |---|---|---|
-| **Automatic** (every install starts here) | **Christmas from 1 December 00:00 to 6 January 23:59:59, Bangkok time (Asia/Bangkok, UTC+7)**; Normal the rest of the year, every year | `settings.themePreference = automatic` |
-| **Normal** | always the everyday 1.0 look | `classic` |
-| **Christmas** | always the Christmas look | `christmas` |
+| **1 December 00:00 – 6 January 23:59:59** (inclusive, every year) | Christmas look | Christmas alternate icon `AppIcon-Christmas` (Santa Momo, Iris and Nori) |
+| 7 January – 30 November | Normal look (exactly 1.0) | primary everyday icon `AppIcon` (Momo, Iris and Nori with the paw card) |
 
-* **Proposed dates — please confirm:** 1 Dec – 6 Jan (Advent decorations through Epiphany, after the New
-  Year holidays). They are one constant, `ChristmasSeason.standard` in
-  `Packages/AnimalPairsKit/Sources/AnimalPairsCore/Content/AppTheme.swift`, covered by `SeasonTests`.
-  Days turn at midnight **Bangkok time** wherever the device is (for a family in London the
-  look changes at 17:00 the day before).
-* **The snowflake on Home** is a quick manual switch: it flips between Normal and Christmas and saves
-  that as a manual choice. **A manual choice wins over the season and stays until a grown-up chooses
-  *Automatic* again** in Parents → Settings → Look (behind the parental gate). The text under the
-  picker says which choice is active and how to go back to Automatic.
+* **One rule:** `ChristmasSeason.standard` in
+  `Packages/AnimalPairsKit/Sources/AnimalPairsCore/Content/AppTheme.swift`, used by
+  `ThemeResolver.theme(date:)` (the look) and `SeasonalAppIcon.iconName(for:)` (the icon). Days turn at
+  midnight **Bangkok time** wherever the device is: for a family in London, the look changes at
+  17:00 the day before.
+* **No manual controls (removed after build 24):** Home's snowflake button and Parents → Settings →
+  **Look** (Automatic / Normal / Christmas) are gone, together with their strings. Home has
+  Sound and Settings only, as in 1.0. Parents shows a short information line instead, "Christmas
+  look: from 1 December to 6 January…", which mentions the icon notice.
+* **Saved choices from earlier test builds:** the earlier choice, `settings.themePreference`
+  (`automatic`/`classic`/`christmas`), and the older `settings.theme` are **deleted at launch and never
+  read**. A saved "Christmas" can't show Christmas in June or keep it after 6 January, and a saved
+  "Normal" can't hide the season. Nothing else is touched: sound settings, the remembered board,
+  saved rounds, history and the purchase cache stay. Matching rules and purchase entitlements are
+  unchanged.
 * **Offline and on time:** the season is worked out on the device from its own clock and the time-zone
-  rules bundled with iOS. Nothing is downloaded and there is no remote switch. It is checked at launch,
-  whenever the app becomes active, when the clock, time zone or day changes, and by a timer set for the
-  next boundary while the app stays open, so it also turns over at the year boundary.
+  rules bundled with iOS. Nothing is downloaded and there is no remote switch. It is checked:
+  * at launch;
+  * whenever the app becomes active;
+  * when the clock, time zone or day changes;
+  * by a timer set for the next boundary while the app stays open, so it also turns over at the
+    year boundary.
 * **Never mid-game:** a change of season (or a clock change) waits while a round or its trophy screen
-  is on screen and shows on the next screen; the round, its cards and its music are untouched. A
-  change made by hand (snowflake or Parents) shows at once.
-* **Build switch:** Build Setting **`AP_CHRISTMAS_LOOK`** (YES in 1.0.1). With `NO` the snowflake and
-  the Look picker disappear and everyone sees Normal, whatever the date or saved choice. The saved
-  choice is kept, so `YES` next year brings everything back. All Christmas art, music and layouts stay
-  in the project, so the theme can be reused next year without rebuilding anything.
-* Unreleased 1.0.1 test builds saved the look under `settings.theme`; that key is deleted on launch,
-  so testers start on Automatic.
+  is showing, then appears on the next screen. The round, its cards and its music are untouched.
+  The icon request waits too.
+* **The app icon** follows the look on screen (`AppModel.reconcileAppIcon`, `AppIconReconciler`, `SystemAppIcon`):
+  * It is checked at launch, whenever the app becomes active, and when the season changes while the
+    app is open.
+  * It compares the wanted icon with `UIApplication.alternateIconName` first. It calls
+    `setAlternateIconName` **only if they differ**: `"AppIcon-Christmas"` in season, `nil` (the
+    primary icon) outside it. Apple's alert therefore appears once per change of season, not on
+    every launch.
+  * It never asks while the opening video, a round or its trophy is on screen, before the app is
+    active, or while an earlier request is still running.
+  * On a device without alternate icons (`supportsAlternateIcons` false) it does nothing. An error is
+    kept for diagnostics, never shown, and the game carries on; the next return to the foreground
+    tries again (no retry loop).
+  * Only public API is used.
+* **Apple's alert:** each change shows iOS's own alert, *"You have changed the icon for 'Animal
+  Pairs'"*, with OK. Apps cannot hide or change it, and this one doesn't try. Expect it once on
+  the first launch from 1 December and once on the first launch from 7 January.
+* **Only while the app runs:** iOS lets an app change its icon only while it is open and active. A
+  device that doesn't open the game after 6 January keeps the Santa icon on its Home Screen until the
+  next time the game is opened. The icon then switches back, with the alert, and the game shows Normal
+  as usual. The same applies on 1 December. Nothing in the app (or any public API) can change it
+  while the app is closed.
+* **How the icon is built:**
+  * `Tools/artwork/build_ui_graphics.py` writes `AppIcon-Christmas.appiconset`: one 1024 px universal
+    image, resized from the full-bleed `ui_app_icon_christmas.webp`.
+  * The app target's build settings: **Primary App Icon Set Name** `AppIcon`, **Alternate App Icon Sets**
+    `AppIcon-Christmas` (`ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES`), **Include All App Icon
+    Assets** `NO`, Debug and Release.
+  * Xcode generates `CFBundleIcons` (iPhone) and `CFBundleIcons~ipad` (iPad) with
+    `CFBundleAlternateIcons`. Per Apple, they are not edited by hand, and
+    `Config/AnimalPairs-Info.plist` has none.
+  * The built result is checked twice: by the app test
+    `testTheBuiltAppListsTheChristmasIconAsAnAlternateForIPhoneAndIPad`, which reads the built
+    Info.plist, and by `ci_scripts/ci_post_xcodebuild.sh` on every archive (iPhone and iPad keys).
+* **iPhone and iPad** use the same API, the same 1024 px image (Xcode makes every size) and the same
+  alert. The only visible difference is the corner mask iOS and iPadOS draw. The icon was supplied
+  full-bleed, so nothing is lost under either mask.
+* **App Store listing:** the product page, search results, TestFlight and App Store Connect always show
+  the **primary everyday icon** from the uploaded build. Alternate icons appear only on a device
+  where the app is installed: Home Screen, App Library, Spotlight and Settings. A December
+  screenshot of the Home Screen will show the Santa icon while the store shows the everyday one.
+* **Build switch:** Build Setting **`AP_CHRISTMAS_LOOK`** (YES in 1.0.1). With `NO`, everyone sees the
+  Normal look and the everyday icon all year; a device still showing the Christmas icon is switched
+  back. All Christmas art, the Christmas icon, music and layouts stay in the project for next year.
+  Keep `AppIcon-Christmas` in the asset catalog and its build setting in later versions: a build
+  without it makes iOS fall back to the primary icon.
 * Christmas look:
   * the snowy painted backgrounds: menu backdrop on Home, Setup, the grown-ups' check and Parents
     (a portrait and a landscape painting, picked by screen shape);
@@ -97,7 +151,7 @@ starting a build. Nothing was archived, uploaded or submitted.
       iPad Slide Over and narrow Split View use the iPhone layout.
     * **Landscape:** the painting keeps its right edge when cropped (`christmasBackdropAlignment`),
       so the whole tree and its star stay at the edge on iPad. The tree fills the top-right
-      corner, so the three buttons moved to the **top-left**. Two friends stand left of Iris above
+      corner, so the buttons (Sound and Settings since the Look switch was removed) moved to the **top-left**. Two friends stand left of Iris above
       a third, Nori and Sunny stand left of the tree, and two pairs sit in the snow at the bottom
       corners either side of Play.
     * `Tools/home/home_layout.py --check --theme christmas` maps the tree's outline
@@ -153,7 +207,7 @@ starting a build. Nothing was archived, uploaded or submitted.
 * **Christmas pictures only in the Christmas look (10 Dec fix).** The Normal look offers
   Animal Friends, Music and Sports; the Christmas look adds Christmas
   (`ArtworkCategory.available(in:)`). Music and Sports are not seasonal and stay all year.
-  When the look turns Normal (by hand, the season ending, a launch or a return to the app
+  When the look turns Normal (the season ending, a launch or a return to the app
   after 6 January), a remembered Christmas board becomes Animal Friends with the same mode
   and size, so no Santa card is dealt and nothing shows a missing picture. Every new board,
   Play again included, is checked against the current look; a change held back during a round
@@ -193,10 +247,15 @@ and Violin.zip did); the fixes above are based on the code.
   `Design/Reference/Supplied/ui_app_icon_everyday.webp` (1254², RGB, supplied with white
   pre-rounded corners). `build_ui_graphics.py` fills those corners from the neighbouring art,
   as for 1.0, and writes `AppIcon.appiconset/AppIcon.png` (1024², opaque, square). It was
-  checked under the iOS corner mask: no white shows. The icon is the same all year
-  (no seasonal or alternate icon); the Christmas look stays inside the app.
-* The Santa icon supplied on 9 Dec (`ui_app_icon_christmas.webp`) is **not used** in 1.0.1 and is
-  kept unchanged, as is the 1.0 source `ui_app_icon.png`.
+  checked under the iOS corner mask: no white shows. It is the **primary** icon: the Home
+  Screen icon from 7 January to 30 November and the App Store listing icon all year. This change
+  did not touch it.
+* **Christmas alternate icon (`AppIcon-Christmas`):** Santa Momo, Iris and Nori, supplied on 9 Dec
+  (`ui_app_icon_christmas.webp`, 1254², RGB, full-bleed: blue corners, no white). It is only resized,
+  to `AppIcon-Christmas.appiconset/AppIcon-Christmas.png` (1024², opaque, square; `python3
+  Tools/artwork/build_ui_graphics.py --christmas-icon-only`). It is shown on the Home Screen from
+  1 December to 6 January (section 3). The supplied files, and the 1.0 source `ui_app_icon.png`,
+  are kept unchanged.
 * Supplied files are copied with clean names to `Design/Reference/Supplied/`:
   `<animal>_santa.png` and `<animal>_violin.png`; and in `Christmas/`, the backgrounds, the tree and
   `Decorations/`. `__MACOSX` and `.DS_Store` entries were ignored.
@@ -304,20 +363,35 @@ The Normal look is unchanged: Home, Setup and playing share `music_playground`, 
 ## 6. Checks run here (Linux) and results
 | Check | Result |
 |---|---|
-| Core package tests (`swift test`, AnimalPairsKit) | **115 passed, 0 failed** (10 Dec; incl. `SeasonTests`: Bangkok window, year boundary, leap year, device time zone, next change; Santa card identity and Exact Pose test; four-track fallback) |
+| Core package tests (`swift test`, AnimalPairsKit) | **127 passed, 0 failed** (10 Dec, after the icon change). Includes `SeasonTests`: the date-only look either side of every boundary (30 Nov 23:59:59 / 1 Dec 00:00, 31 Dec / 1 Jan, 6 Jan 23:59:59 / 7 Jan 00:00, next year), Bangkok midnight seen from UTC, next change, icon names. Includes `AppIconReconcilerTests`: asks once and never repeats, `nil` for the primary icon, unsupported device, waits until active, error without a retry loop, one request at a time then the latest wish. Also Santa card identity and the Exact Pose test, and the four-track fallback. |
 | Audio simulation (`Tools/audio/audio_sim/run.sh`, the app's real AudioManager and BackgroundMusicPlayer) | **SIMULATION OK** (10 Dec: Home, Setup, game and trophy loops with one cross-fade each, trophy waits for the jingle, two-step fallback). The new Christmas section checks: calm/playful loops, 5 background/foreground switches resuming at the same position, interruption, Music off/on, mute/unmute, results, switching back to everyday, and fallback when a file fails. The fallback check found a real bug, which is now fixed. |
 | `Tools/audio/check_audio.py` | Audio bundle OK (10 music tracks) |
 | `Tools/localization/check_strings.py` | String Catalog OK |
-| `Tools/home/home_layout.py --check` (both looks) | no collisions, controls clear, inside safe areas on all 5 devices |
+| `Tools/home/home_layout.py --check` (both looks; now two controls, Sound and Settings) | no collisions, controls clear, inside safe areas on all 5 devices |
+| `ci_scripts/ci_post_xcodebuild.sh` against a stand-in archive (a Python PlistBuddy) | passes with both icon entries; fails, naming the key, when `CFBundleIcons~ipad` lacks the alternate icon |
 | `swiftc -parse` on every app and test file | no errors |
 | Card image validation | 20/20: 1024², RGBA, transparent edges |
 
 **Not run here** (they need macOS, Xcode or a device):
-* building the app;
-* the app test target (`AnimalPairsTests`, updated for 100 pictures, plus theme, category, asset and
-  music tests; 10 Dec: Automatic in and out of season, manual choice kept until Automatic, season
-  change held back during a round, build switch, old test-build key removed, iPad portrait layout,
-  card backs). All app tests use a fixed out-of-season date unless they set one, so they pass on any day;
+* building the app, the asset catalog, and the Info.plist Xcode generates from the icon build
+  settings;
+* the app test target (`AnimalPairsTests`). Build 24 ran it on Xcode Cloud: all passed. The icon change
+  adds and updates these app tests, which have not run yet:
+  * the look by date either side of each boundary;
+  * saved manual looks deleted and ignored, with the saved round, settings and purchase cache kept;
+  * the season held back during a round, then the icon asked for;
+  * the season turning while the app stays open;
+  * the icon asked for only when it must change, waiting for the opening video;
+  * the not-active, unsupported and error cases never disturbing the game;
+  * the built Info.plist listing `AppIcon-Christmas` for iPhone and iPad;
+  * the build switch showing the everyday icon.
+
+  Every model in the tests uses a fake icon controller (`FakeAppIcon`), so tests never change the
+  simulator's icon or show Apple's alert. All app tests use a fixed out-of-season date unless they
+  set one, so they pass on any day;
+* **the real icon change on a device or simulator:** Apple's alert, the Home Screen icon on iPhone
+  and iPad, the switch back after 6 January, and the next-launch behaviour (see the checklist in
+  section 8);
 * SwiftUI layout on real screens;
 * listening to the music;
 * StoreKit.
@@ -332,7 +406,8 @@ The Normal look is unchanged: Home, Setup and playing share `music_playground`, 
 | `deb43a7` + `9db102b` (build 21) | one `SKTestSession` for the whole test process, created before its first StoreKit call; abandoned StoreKit calls settled before the next test; Restore bounded; waits on StoreKit's own state; paid-save tests confirm owner / non-owner | `buyProduct`, Restore and Redeem tests now pass in the first process; `product.purchase()` still never returned there (4 tests, even with a simulated error) until XCTest relaunched the test app; one restore test failed the new 10 s pre-wait |
 | `24c7066` (build 22) | purchases wait for a foreground-active scene and use `purchase(confirmIn:)`; timeouts report the test app's state and process; restore tests no longer pre-wait | the test app was foreground-active every time; with `confirmIn` no purchase returned in any process, so foreground is not the cause and `confirmIn` was reverted (`135b7de`) |
 | `230c15f` (build 23) | (A) `Products.storekit` on the scheme's Test action; (B) the five tests about what the app does with a purchase buy through the test session and hand StoreKit's verified transaction to `handle(result:)` | (B) fixed those five in all 4 runs; (A) changed nothing; Ask to Buy and failed purchase still timed out in `product.purchase()` in every run |
-| this commit | Ask to Buy: StoreKit's `.pending` result through `handle(result:)` stays locked; a separate test (not an Ask to Buy approval test) checks a verified transaction delivered later through `Transaction.updates` unlocks a pending purchase; failed purchase through the Buy button's error path (`handlePurchaseError`, the only production change); (A) removed; a timeout is reported once (no extra "caught error"), naming where the step was called; a still-running abandoned call no longer fails the next, unrelated test; the StoreKit read that explains a "not listed" failure is bounded (5 s) | pending |
+| `c48382b` + `d5f7532` (build 24) | Ask to Buy: StoreKit's `.pending` result through `handle(result:)` stays locked; a separate test (not an Ask to Buy approval test) checks a verified transaction delivered later through `Transaction.updates` unlocks a pending purchase; failed purchase through the Buy button's error path (`handlePurchaseError`, the only production change); (A) removed; a timeout is reported once (no extra "caught error"), naming where the step was called; a still-running abandoned call no longer fails the next, unrelated test; the StoreKit read that explains a "not listed" failure is bounded (5 s) | **all tests passed; archive succeeded** |
+| (local commit, not pushed) | date-only look, Christmas alternate icon, manual Look controls removed, saved choices deleted | **not built yet** |
 
 ## 7. Get it onto your Mac
 
@@ -377,7 +452,8 @@ Updates so far:
 * `animal-pairs-1.0.1-christmas-switch.bundle`: the `AP_CHRISTMAS_LOOK` build setting;
 * `animal-pairs-1.0.1-home-motion.bundle`: the new background-only paintings, the tree-safe
   layouts, the idle wiggle and the Play button press;
-* 10 Dec, on GitHub only (`git pull` on `christmas-1.0.1`): seasonal Automatic/Normal/Christmas look,
+* 10 Dec, on GitHub only (`git pull` on `christmas-1.0.1`): seasonal Automatic/Normal/Christmas look
+  (its manual choice was removed later: see section 3),
   bigger Home friends and the iPad portrait layout, the Christmas card back and Setup holly, the
   four Christmas music loops (generated and bundled after your approval) and these notes. Previews: `Design/Previews/1.0.1-seasonal/`;
 * 10 Dec, release fixes on `christmas-1.0.1`: the everyday app icon, the StoreKit price-loading fix
@@ -404,20 +480,44 @@ Run it:
    `Config/Products.storekit`*.
 
 ## 8. Local test checklist (iPhone and iPad)
-- [ ] Parents → version shows **1.0.1 (14)**.
-- [ ] The everyday icon (Momo, Iris and Nori with the lavender paw card, no Santa outfits) shows on the
-      Home Screen in every look. Delete the app first if an older icon is cached.
+- [ ] Parents → version shows **1.0.1** (build 14 from local Xcode; Xcode Cloud builds show their own
+      number).
+- [ ] **App icon, both transitions** (on an iPhone **and** an iPad, real devices if possible; set the date
+      in Settings → General → Date & Time with *Set Automatically* off; a device set to Bangkok time
+      makes the dates exact):
+  - [ ] **Out of season → fresh install:** set 15 June, delete the app, install and open it. The
+        everyday icon shows, there is **no alert**, and the game is Normal.
+  - [ ] **Into the season:**
+    - [ ] Set 1 December and open the game. After the opening video, on Home, iOS shows **"You have
+          changed the icon for 'Animal Pairs'"** (OK) **once**. The Home Screen shows the Santa icon
+          and the game is Christmas.
+    - [ ] Leave and reopen a few times, and lock and unlock: **no further alert**.
+    - [ ] Check App Library, Spotlight and Settings show the Santa icon too.
+  - [ ] **Out of the season:**
+    - [ ] Set 7 January with the app closed. The Home Screen **still shows the Santa icon**: expected,
+          since iOS lets an app change its icon only while it runs.
+    - [ ] Open the game: Normal look; on Home, the alert once; the everyday icon is back.
+    - [ ] Reopen: no alert.
+  - [ ] **While open:**
+    - [ ] Set 30 Nov 23:58 and stay on Home past midnight: Christmas appears, then the alert and the
+          Santa icon.
+    - [ ] Set 6 Jan 23:58 and start a round, then wait past midnight: no alert during the round or
+          on the trophy. On the next screen after it: Normal look, then the alert and the everyday
+          icon.
+  - [ ] In the **App Store and TestFlight** the listing still shows the everyday icon in December.
+  - [ ] If you use dark or tinted Home Screen icons (iOS 18+), check that both icons look acceptable.
+        Neither has its own dark or tinted version, so iOS adapts the standard image.
 - [ ] Everyday look:
   - [ ] Home, game, pause, results and Parents look exactly like 1.0; Setup shows the 1.0 screen plus
         "Which pictures?" with **Animal Friends, Music and Sports only** (no Christmas card, no Santa
         Momo anywhere);
   - [ ] the music is the 1.0 music.
-- [ ] **Christmas never leaks into Normal:**
-  - [ ] in Christmas, choose Christmas · Classic · 12 → play a board (Santa cards); go Home, tap the
-        snowflake → Normal; Play → Setup shows Animal Friends selected with Classic · 12 kept; Start →
-        no Santa cards, no question-mark placeholders; music is the everyday music;
-  - [ ] snowflake back to Christmas → the Christmas set is offered again and deals Santa cards;
-  - [ ] Christmas board chosen, then relaunch with Normal chosen → Setup shows Animal Friends;
+- [ ] **Christmas never leaks into Normal** (change the date as above):
+  - [ ] in season, choose Christmas · Classic · 12 → play a board (Santa cards);
+  - [ ] set 7 Jan and return to the app → Normal; Play → Setup shows Animal Friends selected with
+        Classic · 12 kept; Start → no Santa cards, no question-mark placeholders; music is the everyday
+        music;
+  - [ ] set 1 Dec again and return → the Christmas set is offered again and deals Santa cards;
   - [ ] set 6 Jan 23:55, start a Christmas round, wait past midnight, finish it → **Play again**
         deals an Animal Friends board in the Normal look (same mode and size);
   - [ ] set 6 Jan 22:00 with a Christmas board chosen, send the app to the background, set 7 Jan,
@@ -426,22 +526,15 @@ Run it:
 - [ ] **Setup Start bar** (iPad portrait and landscape, iPhone SE and a large iPhone, both looks): scroll
       to the end → the Animal friends row and "N pictures to play with" are fully visible above Start;
       the row still scrolls sideways.
-- [ ] **Seasonal default** (set the device date in Settings → General → Date & Time, *Set Automatically* off;
-      the window is Bangkok time, so on a device set to Bangkok the dates below are exact):
-  - [ ] fresh install with today's date (10 Dec): Parents → Settings → Look says **Automatic** and the
-        Christmas look shows;
-  - [ ] set 15 June: relaunch → Normal look, exactly 1.0;
-  - [ ] set 30 Nov 23:58, open Home and wait past midnight → Christmas appears on its own;
-  - [ ] set 6 Jan 23:58, start a round and wait past midnight → the round keeps its Christmas look and
-        music; go Home → Normal;
+- [ ] **Seasonal look by date only:**
+  - [ ] Home has **no snowflake**: Sound and Settings only (top-right in Normal; under the
+        wordmark in Christmas portrait; top-left in Christmas landscape);
+  - [ ] Parents → Settings has **no Look picker**, only the "Christmas look" information line;
+  - [ ] fresh install with today's date (10 Dec) → Christmas; set 15 June, relaunch → Normal, exactly 1.0;
   - [ ] airplane mode: the same results (nothing is downloaded).
-- [ ] **Manual choice:**
-  - [ ] in season, tap the **snowflake** → Normal; relaunch → still Normal; Look shows **Normal** with
-        "stays on all year… choose Automatic to follow the season again";
-  - [ ] out of season, pick **Christmas** in Parents → Look → Christmas stays after relaunch;
-  - [ ] pick **Automatic** → follows the date again;
-  - [ ] switch looks mid-round (Parents is not reachable mid-round, so use the snowflake before starting
-        and Look in Parents after): no restart, no lost progress, art and music change together.
+- [ ] **Update over an earlier 1.0.1 test build that saved a Look** (for example build 24 with Look set to
+      Christmas, then set 15 June): install the new build over it → Normal look, everyday icon, and
+      the saved round, sound settings and purchase unchanged.
 - [ ] **Christmas Home** (portrait and landscape; iPhone SE, a large iPhone, iPad both ways):
   - [ ] all ten friends clearly bigger than before and recognisable, Iris largest in the middle; no
         overlap with each other, Play, the buttons or the edges;
@@ -486,8 +579,8 @@ Run it:
 ```
 A cozy Christmas update!
 • A seasonal Christmas look: snowy scenes, the ten friends in Santa outfits, snowy card backs and gentle holiday music. It turns on by itself from 1 December to 6 January and back to the usual look afterwards.
-• Prefer one look all year? Tap the snowflake on the home screen, or choose Automatic, Normal or Christmas in the Parents area.
-• A fresh app icon with Momo, Iris and Nori.
+• A Christmas app icon for the season too. Your iPhone or iPad shows a short notice when the icon changes, and it switches back the next time you open the game after 6 January.
+• A fresh everyday app icon with Momo, Iris and Nori.
 • Choose your pictures: Animal Friends, Christmas, Music (violin) or Sports. Christmas and Music pictures are free to play in Classic with 6 or 12 cards.
 • Bigger friends on the home screen and clearer examples on the setup screen showing what makes a pair.
 ```
@@ -498,13 +591,17 @@ Version 1.0.1 adds a seasonal Christmas look. Nothing is hidden or
 downloaded: all art and music are in the app, and the look is chosen on the
 device from its own date. There is no remote switch.
 
-- Automatic (default): the Christmas look shows from 1 December to 6 January
-  (Asia/Bangkok time) and the usual look the rest of the year. During review in
-  December the app therefore opens in the Christmas look.
-- To see both looks: tap the snowflake button on the Home screen (next to the
-  sound and settings buttons) to switch between the Christmas and the usual
-  ("Normal") look. Or open Parents (gear button, then the adult question) →
-  Settings → Look and choose Automatic, Normal or Christmas.
+- The Christmas look shows from 1 December to 6 January (Asia/Bangkok time)
+  and the usual look the rest of the year. There is no manual switch. During
+  review in December the app therefore opens in the Christmas look.
+- Seasonal app icon: in the same window the app asks iOS, with the public
+  setAlternateIconName API, for its bundled alternate icon "AppIcon-Christmas".
+  Outside it, it asks for the primary icon (nil). It asks only when the icon
+  differs from the current one, so iOS's standard "You have changed the icon"
+  alert appears once when the season starts and once when it ends. It never
+  appears during a round. The App Store listing keeps the everyday icon.
+- To see the usual look and icon: set the device date to any day from
+  7 January to 30 November and open the app again.
 - The look changes backgrounds, decorations, card backs, the Home characters
   (in Santa outfits) and the background music. Rules, purchases, Restore, the
   parental gate and progress are the same in both looks.
@@ -525,7 +622,7 @@ device from its own date. There is no remote switch.
 | Publish (promotion) start | when 1.0.1 is approved; check the current lead-time limit in App Store Connect |
 | Purpose / audience | all users (new and lapsed families) |
 | Primary category | Kids: no purchase links, no external links, nothing targeted at children beyond the game itself |
-| Deep link | **none planned.** Without one the event opens the app on Home, which during the event already shows the Christmas look (Automatic). A deep link straight to Setup → Christmas pictures would need new URL handling in the app (a new feature to review), so it is left for a later version |
+| Deep link | **none planned.** Without one the event opens the app on Home, which during the event already shows the Christmas look (by date). A deep link straight to Setup → Christmas pictures would need new URL handling in the app (a new feature to review), so it is left for a later version |
 | Media | event card and details image/video from the Christmas Home (portrait iPhone and iPad). Make them from simulator screenshots in Xcode; see Apple's In-App Event media specifications for the sizes |
 
 Check these values against App Store Connect when you create the event. Apple's guidance (event name 30,

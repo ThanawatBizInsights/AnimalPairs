@@ -202,7 +202,7 @@ private struct CheerfulPressStyle: ButtonStyle {
     }
 }
 
-/// Look, Sound and Settings — always above the stage. Top-right by default;
+/// Sound and Settings — always above the stage. Top-right by default;
 /// a layout with "controls" (the Christmas look: under the wordmark in
 /// portrait, top-left beside the painted tree in landscape) centres the row there
 /// instead, in safe-area fractions checked by Tools/home/home_layout.py.
@@ -233,19 +233,10 @@ private struct HomeTopBar: View {
     private var buttons: some View {
         let t = model.localizer
         let soundOn = model.isAnySoundOn
-        let christmas = model.theme == .christmas
+        // The look follows the calendar (AppModel), so there is no look
+        // button: just Sound and Settings, in both looks. Their place is
+        // checked by Tools/home/home_layout.py.
         return HStack(spacing: 12) {
-            // The Christmas look on or off (remembered between launches). Its
-            // place is checked by Tools/home/home_layout.py ("Look"). Same
-            // cream snowflake either way; VoiceOver says whether it is on.
-            // Left out when the build turns the Christmas look off (AP_CHRISTMAS_LOOK).
-            if model.isChristmasLookAvailable {
-                RoundIconButton(systemImage: "snowflake",
-                                label: christmas ? t["theme.christmas.on"] : t["theme.christmas.off"]) {
-                    model.toggleChristmasTheme()
-                }
-                .accessibilityHint(Text(t["theme.christmas.hint"]))
-            }
             // All game sound: music and sound effects together.
             RoundIconButton(systemImage: soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill",
                             label: soundOn ? t["board.sound.on"] : t["board.sound.off"]) {

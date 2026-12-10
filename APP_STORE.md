@@ -125,13 +125,32 @@ in-app purchase's display name and price.
 
 ## Version 1.0.1 (Christmas update) — not submitted
 
-What's New draft, **App Review notes for the seasonal Christmas look** (add them
+Built and tested on Xcode Cloud through build 24 (internal TestFlight workflow on branch
+`christmas-1.0.1`); not submitted to App Review. The seasonal-icon change after build 24 is not
+built yet.
+
+What's New draft, **App Review notes for the seasonal Christmas look and icon** (add them
 above the 1.0 notes), the In-App Event draft, screenshots to replace and the
-local test checklist: [RELEASE_1.0.1.md](RELEASE_1.0.1.md) §8–9. The 1.0
+device test checklist: [RELEASE_1.0.1.md](RELEASE_1.0.1.md) §3, §8–9. The 1.0
 listing text above is still accurate; when 1.0.1 ships, the description may
 add: "Choose your pictures: Animal Friends, Christmas, Music or Sports. From
-1 December to 6 January the game wears a cozy Christmas look; families can
-keep either look all year in the Parents area."
+1 December to 6 January the game wears a cozy Christmas look, and its app icon
+does too."
+
+**Seasonal app icon and the listing:**
+* The App Store product page, search results and TestFlight always show the **primary everyday
+  icon** (`AppIcon`: Momo, Iris and Nori with the paw card) from the uploaded build.
+* The Christmas icon (`AppIcon-Christmas`) is a bundled alternate icon. It appears only on
+  devices where the game is installed (Home Screen, App Library, Spotlight, Settings), from
+  1 December to 6 January, Bangkok time.
+* iOS shows its standard "You have changed the icon" alert once when the season starts and once
+  when it ends.
+* An icon can only change while the game is open, so a device that doesn't open the game after
+  6 January keeps the Santa icon until the next time it does.
+* No separate icon upload is needed in App Store Connect: the 1024 px marketing icon comes from
+  the build's primary icon set.
+* Screenshots of the Home Screen are not part of the listing, so nothing there shows the Santa
+  icon.
 
 ## Release checklist
 

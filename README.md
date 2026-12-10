@@ -16,11 +16,12 @@ failure screens, no ads, no accounts, and it works fully offline.
 
 * **Picture categories** (1.0.1): Animal Friends (the 80 pictures of 1.0),
   Christmas (Santa), Music (violin) and Sports (football, golf).
-* **Christmas look** (1.0.1): seasonal snowy theme with Santa friends, snowy
-  card backs and Christmas music. *Automatic* (default) shows it from
-  1 December to 6 January, Bangkok time, worked out offline on the device; the
-  snowflake on Home or Parents → Settings → Look picks Normal or Christmas by
-  hand until *Automatic* is chosen again. See [RELEASE_1.0.1.md](RELEASE_1.0.1.md).
+* **Christmas look and icon** (1.0.1): seasonal snowy theme with Santa friends,
+  snowy card backs and Christmas music, from 1 December to 6 January (Bangkok
+  time) by date only, with no manual switch. In the same window the app asks iOS
+  for its bundled Christmas alternate icon (`AppIcon-Christmas`), and for the
+  primary everyday icon (`nil`) outside it, only when the icon has to change.
+  See [RELEASE_1.0.1.md](RELEASE_1.0.1.md).
 
 > **Artwork status:** all 100 animal pictures (80 everyday + 10 Santa + 10
 > violin) are final supplied artwork — see [ASSET_CHECKLIST.md](ASSET_CHECKLIST.md).
@@ -91,7 +92,8 @@ All configurable values are build settings on the **AnimalPairs** target
 | `AP_TERMS_OF_USE_URL` | `https://www.apple.com/legal/internet-services/itunes/dev/stdeula/` | Terms of Use (Apple's standard EULA), shown in Parents (behind the gate). |
 | `AP_PRIVACY_POLICY_URL` | `https://littlesnowyowl.com/games/animal-pairs/privacy/` | Privacy policy, opened from Parents (behind the gate). Required by the App Store. |
 | `AP_SUPPORT_URL` | `https://littlesnowyowl.com/games/animal-pairs/support/` | Support page, opened from Parents (behind the gate). |
-| `AP_CHRISTMAS_LOOK` | `YES` | `YES` offers the seasonal Christmas look (Automatic 1 Dec – 6 Jan, snowflake on Home, Parents → Settings → Look). `NO` always shows the Normal look and hides the controls; the art and music stay in the project for next year. See `RELEASE_1.0.1.md`. |
+| `AP_CHRISTMAS_LOOK` | `YES` | `YES`: the Christmas look and the Christmas alternate app icon follow the date (1 Dec – 6 Jan, Bangkok time); there is no manual switch. `NO`: always the Normal look and the everyday icon; the art, icon and music stay in the project for next year. See `RELEASE_1.0.1.md`. |
+| `ASSETCATALOG_COMPILER_APPICON_NAME` / `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` | `AppIcon` / `AppIcon-Christmas` | "Primary App Icon Set Name" and "Alternate App Icon Sets". Xcode generates `CFBundleIcons` and `CFBundleIcons~ipad` from them; never add those keys to `Config/AnimalPairs-Info.plist` by hand. |
 | `PRODUCT_BUNDLE_IDENTIFIER` | `com.littlesnowyowl.animalpairs` | Must stay equal to the App Store Connect app's bundle ID. Xcode Cloud checks it before and after archiving (`ci_scripts/`). |
 
 When a value is missing the app says so in the Parents area instead of pretending
@@ -456,7 +458,7 @@ automatically, and writes loudness-matched 44.1 kHz mono WAVs (loudest 50 ms at
 ```bash
 python3 -m pip install -r Tools/requirements.txt
 python3 Tools/artwork/build_artwork.py     # clean supplied art, regenerate image sets and placeholders
-python3 Tools/artwork/build_ui_graphics.py # app icon, wordmark, group art, trophy, floral corners, card back
+python3 Tools/artwork/build_ui_graphics.py # app icons (everyday + Christmas alternate), wordmark, group art, trophy, floral corners, card back
 python3 Tools/audio/build_sounds.py        # synthesized fallback tones
 python3 Tools/audio/generate_elevenlabs_sfx.py --status    # ElevenLabs sounds (see Sound effects and voice)
 python3 Tools/audio/check_audio.py         # bundled audio matches approvals

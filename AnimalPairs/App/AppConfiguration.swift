@@ -9,7 +9,7 @@ import Foundation
 /// | `AP_TERMS_OF_USE_URL`  | `APTermsOfUseURL`   | Terms of Use (EULA) page, `https://` only (optional). |
 /// | `AP_PRIVACY_POLICY_URL`| `APPrivacyPolicyURL`| Privacy policy page, `https://` only. |
 /// | `AP_SUPPORT_URL`       | `APSupportURL`      | Website / support page, `https://` only. |
-/// | `AP_CHRISTMAS_LOOK`    | `APChristmasLookAvailable` | `YES`: players can switch the Christmas look on (snowflake on Home, Parents → Settings). `NO`: the option is hidden and everyone sees the everyday look; the Christmas art and music stay in the app, unused, ready for next season. |
+/// | `AP_CHRISTMAS_LOOK`    | `APChristmasLookAvailable` | `YES`: the Christmas look and the Christmas alternate app icon follow the calendar (1 December – 6 January, Bangkok time); there is no manual switch. `NO`: everyone sees the everyday look and icon all year; the Christmas art, icon and music stay in the app, unused, ready for next season. |
 ///
 /// Empty or non-https values are treated as "not set": Parents says so
 /// instead of offering a dead link. Change them in Build Settings, not in code.

@@ -14,9 +14,12 @@ final class SettingsStore {
         static let mode = "settings.lastMode"
         static let board = "settings.lastBoard"
         static let category = "settings.lastCategory"
-        static let themePreference = "settings.themePreference"
-        /// Retired: unreleased 1.0.1 test builds saved a plain look here.
-        /// Deleted on launch, so every install starts on Automatic.
+        /// Retired: earlier 1.0.1 test builds saved Automatic / Normal /
+        /// Christmas here (Parents › Look and Home's snowflake). The look
+        /// now follows the calendar only, so the saved choice is deleted on
+        /// launch and can never force Christmas outside the season.
+        static let retiredThemePreference = "settings.themePreference"
+        /// Retired: older unreleased 1.0.1 test builds saved a plain look here.
         static let retiredTheme = "settings.theme"
         /// Retired: the first-launch Welcome page was removed. Deleted on launch.
         static let retiredWelcome = "settings.hasSeenWelcome"
@@ -42,11 +45,6 @@ final class SettingsStore {
             defaults.set(lastConfiguration.category.rawValue, forKey: Key.category)
         }
     }
-    /// Automatic (Christmas in season, Normal otherwise), or a look the
-    /// family picked, which stays until they choose Automatic again.
-    var themePreference: ThemePreference {
-        didSet { defaults.set(themePreference.rawValue, forKey: Key.themePreference) }
-    }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -58,8 +56,10 @@ final class SettingsStore {
         let board = BoardSize(rawValue: defaults.integer(forKey: Key.board)) ?? .six
         let category = defaults.string(forKey: Key.category).flatMap(ArtworkCategory.init(rawValue:)) ?? .animals
         lastConfiguration = GameConfiguration(mode: mode, boardSize: board, category: category)
-        themePreference = defaults.string(forKey: Key.themePreference).flatMap(ThemePreference.init(rawValue:)) ?? .automatic
+        // Only these three keys go; sound, board and category settings above,
+        // game progress (SwiftData, saved rounds) and purchases are untouched.
         defaults.removeObject(forKey: Key.retiredWelcome)
         defaults.removeObject(forKey: Key.retiredTheme)
+        defaults.removeObject(forKey: Key.retiredThemePreference)
     }
 }

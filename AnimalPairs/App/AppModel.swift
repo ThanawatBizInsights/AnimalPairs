@@ -28,6 +28,8 @@ final class AppModel {
             if scene != Self.musicScene(for: oldValue) || themeChanged {
                 audio.music.setScene(scene, theme: theme)
             }
+            // An icon change held back during the opening video or a round.
+            reconcileAppIcon()
         }
     }
     /// The look on screen (see `refreshTheme`).
@@ -36,8 +38,14 @@ final class AppModel {
     }
     /// The device clock (a fixed date in tests).
     let now: () -> Date
-    /// The yearly Christmas window used by Automatic.
+    /// The yearly Christmas window (the look and the app icon follow it).
     let season: ChristmasSeason
+    /// Keeps the Home Screen icon in line with the look (see
+    /// `reconcileAppIcon`).
+    let appIcon: AppIconReconciler
+    /// `start()` has run. The icon is never touched before then (so a
+    /// model built by a unit test never changes the simulator's icon).
+    @ObservationIgnored private var hasStarted = false
     @ObservationIgnored private var seasonTask: Task<Void, Never>?
     @ObservationIgnored private var clockObservers: [NSObjectProtocol] = []
     @ObservationIgnored private var musicObservers: [NSObjectProtocol] = []
@@ -74,16 +82,18 @@ final class AppModel {
          audioSession: AudioSessionController? = nil,
          purchases: PurchaseManager? = nil,
          now: @escaping () -> Date = { Date() },
-         season: ChristmasSeason = .standard) {
+         season: ChristmasSeason = .standard,
+         iconController: AlternateIconControlling? = nil) {
         let settings = settings ?? SettingsStore()
         self.settings = settings
         self.configuration = configuration
         self.now = now
         self.season = season
+        appIcon = AppIconReconciler(controller: iconController ?? SystemAppIcon())
         // Worked out into a local first: under @Observable, `theme` is a
         // computed property, so it cannot be read until every stored
         // property is set (the music below needs it earlier than that).
-        let initialTheme = ThemeResolver.theme(preference: settings.themePreference, date: now(), season: season,
+        let initialTheme = ThemeResolver.theme(date: now(), season: season,
                                                christmasAvailable: configuration.christmasLookAvailable)
         theme = initialTheme
         // The opening video plays once per launch (never when returning from a
@@ -126,14 +136,15 @@ final class AppModel {
         // confirmed the purchase. It is kept on disk (`.locked`) and offered
         // again as soon as the access level changes.
         self.purchases.onAccessLevelChange = { [weak self] _ in self?.refreshResumableRound() }
-        // A launch after the season (or with Normal chosen) forgets a
-        // remembered Christmas board before anything is shown.
+        // A launch after the season forgets a remembered Christmas board
+        // before anything is shown.
         forgetSeasonalChoices()
     }
 
     var policy: ContentAccessPolicy { ContentAccessPolicy(level: purchases.accessLevel) }
 
     func start() {
+        hasStarted = true
         purchases.start()
         refreshResumableRound()
         if musicObservers.isEmpty { musicObservers = audio.music.observeAudioSession() }
@@ -156,59 +167,37 @@ final class AppModel {
 
     // MARK: Settings
 
-    // Look (Normal or Christmas)
+    // Look (Normal or Christmas) and the app icon
     //
-    // * Automatic (the default): Christmas from 1 December to 6 January,
-    //   Bangkok time (`ChristmasSeason.standard`), Normal the rest of the
-    //   year. Worked out on the device from its clock; nothing is downloaded.
-    // * Home's snowflake or Parents › Look picks Normal or Christmas by hand;
-    //   that choice is saved and wins over the season until Automatic is
-    //   chosen again in Parents › Look.
+    // * The calendar decides, nothing else: Christmas from 1 December to
+    //   6 January inclusive, Bangkok time (`ChristmasSeason.standard`),
+    //   Normal the rest of the year. Worked out on the device from its
+    //   clock; nothing is downloaded. There is no manual choice (a choice
+    //   saved by an earlier 1.0.1 test build is deleted at launch).
+    // * Checked at launch, whenever the app becomes active, at the Bangkok
+    //   midnight when the season starts or ends (while the app is open),
+    //   and after a clock, time-zone or day change.
     // * A change of season is held back while a round or its trophy is on
     //   screen and shows at the next screen, so a game is never disturbed.
-    //   A change made by hand shows at once.
-    // * `AP_CHRISTMAS_LOOK = NO` builds always show Normal and hide the choice.
-
-    /// What the family chose (Automatic unless they picked a look).
-    var themePreference: ThemePreference { settings.themePreference }
+    // * The Home Screen icon follows the look on screen: the Christmas
+    //   alternate icon with Christmas, the primary everyday icon (`nil`)
+    //   with Normal. See `reconcileAppIcon`.
+    // * `AP_CHRISTMAS_LOOK = NO` builds always show Normal and the everyday
+    //   icon.
 
     /// The build offers the Christmas look (`AP_CHRISTMAS_LOOK`).
     var isChristmasLookAvailable: Bool { configuration.christmasLookAvailable }
 
-    /// The look Automatic would show today.
-    var seasonalTheme: AppTheme {
-        ThemeResolver.theme(preference: .automatic, date: now(), season: season,
-                            christmasAvailable: isChristmasLookAvailable)
-    }
-
-    /// The look the preference asks for right now.
+    /// The look the calendar asks for right now.
     private var resolvedTheme: AppTheme {
-        ThemeResolver.theme(preference: settings.themePreference, date: now(), season: season,
-                            christmasAvailable: isChristmasLookAvailable)
-    }
-
-    func setThemePreference(_ preference: ThemePreference) {
-        guard isChristmasLookAvailable, preference != settings.themePreference else { return }
-        settings.themePreference = preference
-        applyTheme(resolvedTheme)            // by hand: at once, even mid-round
-        scheduleSeasonChange()
-    }
-
-    /// Picks a look by hand (saved until Automatic is chosen again).
-    func setTheme(_ newTheme: AppTheme) {
-        setThemePreference(ThemePreference(manual: newTheme))
-    }
-
-    func toggleChristmasTheme() {
-        guard isChristmasLookAvailable else { return }
-        audio.play(.buttonTap)
-        setTheme(theme == .christmas ? .classic : .christmas)
+        ThemeResolver.theme(date: now(), season: season, christmasAvailable: isChristmasLookAvailable)
     }
 
     /// Re-checks the season (launch, foreground, midnight, clock change).
     func refreshTheme() {
         applyThemeIfAllowed(updatesMusic: true)
         scheduleSeasonChange()
+        reconcileAppIcon()
     }
 
     /// Applies the resolved look unless a round or its trophy is on screen.
@@ -258,9 +247,26 @@ final class AppModel {
         refreshTheme()
     }
 
+    /// Asks iOS for the icon that goes with the look on screen, only when it
+    /// differs from the icon showing (`AppIconReconciler`), so Apple's alert
+    /// appears once per change of season, not on every launch. Waits until
+    /// `start()` has run and the app is active, and while the opening video,
+    /// a round or its trophy is on screen (the alert would cover it). Never
+    /// fails the game: an unsupported device or an error leaves the icon as
+    /// it is until the next check. A closed app cannot change its icon; it
+    /// catches up the next time it is opened.
+    private func reconcileAppIcon() {
+        guard hasStarted else { return }
+        switch route {
+        case .opening, .game, .results: return
+        default: break
+        }
+        appIcon.reconcile(to: SeasonalAppIcon.iconName(for: theme))
+    }
+
     private func scheduleSeasonChange() {
         seasonTask?.cancel()
-        guard isChristmasLookAvailable, settings.themePreference == .automatic else { return }
+        guard isChristmasLookAvailable else { return }
         let wait = season.nextChange(after: now()).timeIntervalSince(now()) + 1
         seasonTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(max(wait, 1)))
@@ -517,6 +523,7 @@ final class AppModel {
             if let session, !session.state.isCompleted { persist(session.controller.normalizedState()) }
         case .active:
             if route == .home { refreshResumableRound() }
+            appIcon.allowRetry()           // an icon change iOS refused earlier
             refreshTheme()                 // the season may have turned while away
             // Codes redeemed or purchases approved outside the app.
             purchases.appBecameActive()

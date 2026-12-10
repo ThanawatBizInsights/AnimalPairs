@@ -147,11 +147,13 @@ final class MusicAppTests: XCTestCase {
     }
 
     func testChristmasLookPlaysItsOwnLoopsAndSwitchesBack() {
-        let model = AppTestSupport.makeModel()
+        let clock = TestClock(AppTestSupport.bangkok(2026, 11, 30, 23, 59))
+        let model = AppTestSupport.makeModel(now: clock.now)
         model.start()
         let music = model.audio.music
         XCTAssertEqual(music.wantedTrack, .playground)
-        model.setTheme(.christmas)
+        clock.date = AppTestSupport.bangkok(2026, 12, 1, 0, 0)
+        model.refreshTheme()                            // the season starts while on Home
         XCTAssertEqual(music.wantedTrack, .christmasHome, "welcoming loop on Home")
         model.goToSetup()
         XCTAssertEqual(music.wantedTrack, .christmasSetup, "its own loop while choosing a board")
@@ -161,7 +163,10 @@ final class MusicAppTests: XCTestCase {
         XCTAssertNil(music.wantedTrack, "the Music switch still rules")
         model.setMusicEnabled(true)
         XCTAssertEqual(music.wantedTrack, .christmasGame)
-        model.setTheme(.classic)
+        clock.date = AppTestSupport.bangkok(2027, 1, 7, 0, 0)
+        model.refreshTheme()                            // the season ends mid-round
+        XCTAssertEqual(music.wantedTrack, .christmasGame, "the round keeps its music")
+        model.goHome()
         XCTAssertEqual(music.wantedTrack, .playground, "back to the everyday music")
     }
 

@@ -4,15 +4,22 @@
 Run from the repository root (after ``pip install -r Tools/requirements.txt``):
 
     python3 Tools/artwork/build_ui_graphics.py
+    python3 Tools/artwork/build_ui_graphics.py --christmas-icon-only   # only AppIcon-Christmas
 
 Sources (kept untouched) in ``Design/Reference/Supplied/``:
 
 * ``ui_app_icon_everyday.webp`` → ``AppIcon.appiconset`` (1024 px, opaque, square)
   — the everyday app icon used from version 1.0.1 (Momo, Iris and Nori with a
   paw card), supplied 10 Dec 2026 with white, pre-rounded corners.
-  ``ui_app_icon.png`` is the 1.0 icon and ``ui_app_icon_christmas.webp`` the
-  Santa icon (not used in 1.0.1); both are kept unchanged. The Santa icon is
-  full-bleed: build it with ``ICON_HAS_WHITE_CORNERS = False``.
+  This is the primary icon: the Home Screen icon outside the Christmas season
+  and the App Store listing icon all year. ``ui_app_icon.png`` is the 1.0 icon,
+  kept unchanged.
+* ``ui_app_icon_christmas.webp`` → ``AppIcon-Christmas.appiconset`` (1024 px,
+  opaque, square) — the Santa icon, a bundled alternate icon the app asks iOS
+  for from 1 December to 6 January (``SeasonalAppIcon``). It is listed in the
+  app target's "Alternate App Icon Sets" build setting
+  (``ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES``); Xcode writes the
+  ``CFBundleIcons`` entries. Full-bleed, so it is only resized.
 * ``ui_wordmark.png``       → ``UI/brand_wordmark``      (Home and Welcome title)
 * ``ui_group_animals.png``  → ``UI/home_group_animals``  (Home and Welcome)
 * ``ui_trophy_badge.png``   → ``UI/results_trophy``      (Results)
@@ -70,16 +77,32 @@ ICON_SOURCE = "ui_app_icon_everyday.webp"
 # The everyday icon has white, pre-rounded corners, so they are filled from the
 # neighbouring artwork. (The Santa icon is full-bleed and is only resized.)
 ICON_HAS_WHITE_CORNERS = True
+CHRISTMAS_ICON_SOURCE = "ui_app_icon_christmas.webp"
+CHRISTMAS_ICON_SET = "AppIcon-Christmas"   # = SeasonalAppIcon.christmasIconName
+
+
+def full_bleed_icon(name: str) -> Image.Image:
+    source = Image.open(SUPPLIED / name).convert("RGB")
+    if source.width != source.height or source.width < 1024:
+        raise SystemExit(f"{name}: an app icon must be square and at least 1024 px, got {source.size}")
+    corners = [source.getpixel(p) for p in [(0, 0), (source.width - 1, 0), (0, source.height - 1),
+                                            (source.width - 1, source.height - 1)]]
+    if any(min(c) >= 246 for c in corners):
+        raise SystemExit(f"{name}: white corners: expected full-bleed artwork")
+    return source.resize((1024, 1024), Image.LANCZOS)
+
+
+def build_christmas_icon() -> None:
+    write_icon(full_bleed_icon(CHRISTMAS_ICON_SOURCE), CHRISTMAS_ICON_SET)
+    print(f"alternate icon {CHRISTMAS_ICON_SOURCE} -> {CHRISTMAS_ICON_SET} 1024x1024, full-bleed, opaque")
 
 
 def build_icon() -> None:
-    source = Image.open(SUPPLIED / ICON_SOURCE).convert("RGB")
     if not ICON_HAS_WHITE_CORNERS:
-        if source.width != source.height or source.width < 1024:
-            raise SystemExit(f"{ICON_SOURCE}: the app icon must be square and at least 1024 px, got {source.size}")
-        write_icon(source.resize((1024, 1024), Image.LANCZOS))
-        print(f"app icon      {ICON_SOURCE} {source.size} -> 1024x1024, full-bleed, opaque")
+        write_icon(full_bleed_icon(ICON_SOURCE))
+        print(f"app icon      {ICON_SOURCE} -> 1024x1024, full-bleed, opaque")
         return
+    source = Image.open(SUPPLIED / ICON_SOURCE).convert("RGB")
     rgb = np.array(source).astype(np.float32)
     # White regions connected to the four corners are the baked-in rounding.
     near_white = rgb.min(axis=2) >= 246
@@ -100,12 +123,13 @@ def build_icon() -> None:
     print(f"app icon      filled {int(mask.sum())} corner pixels")
 
 
-def write_icon(icon: Image.Image) -> None:
-    folder = CATALOG / "AppIcon.appiconset"
+def write_icon(icon: Image.Image, name: str = "AppIcon") -> None:
+    """One 1024 px universal image: Xcode makes every iPhone and iPad size."""
+    folder = CATALOG / f"{name}.appiconset"
     folder.mkdir(parents=True, exist_ok=True)
-    icon.save(folder / "AppIcon.png", optimize=True)
+    icon.save(folder / f"{name}.png", optimize=True)
     (folder / "Contents.json").write_text(json.dumps({
-        "images": [{"filename": "AppIcon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}],
+        "images": [{"filename": f"{name}.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}],
         "info": {"author": "xcode", "version": 1}}, indent=2) + "\n")
 
 
@@ -139,9 +163,14 @@ def build_transparent() -> None:
 
 
 def main() -> None:
+    import sys
+    if "--christmas-icon-only" in sys.argv:
+        build_christmas_icon()
+        return
     UI.mkdir(parents=True, exist_ok=True)
     (UI / "Contents.json").write_text(json.dumps({"info": {"author": "xcode", "version": 1}}, indent=2) + "\n")
     build_icon()
+    build_christmas_icon()
     build_transparent()   # unchanged outputs: same sources, same processing
 
 

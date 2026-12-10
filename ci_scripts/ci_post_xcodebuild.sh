@@ -7,7 +7,10 @@
 #   APSupportURL          = https://littlesnowyowl.com/games/animal-pairs/support/
 #   APPrivacyPolicyURL    = https://littlesnowyowl.com/games/animal-pairs/privacy/
 #   APTermsOfUseURL       = Apple's standard EULA (opened from Parents)
-# and that the opening video is bundled in the app.
+# that the opening video is bundled in the app, and that Xcode generated the
+# icon entries for iPhone and iPad: the everyday primary icon "AppIcon" and the
+# Christmas alternate icon "AppIcon-Christmas" (from the build settings
+# "Primary App Icon Set Name" and "Alternate App Icon Sets"; never hand-edited).
 set -u
 
 EXPECTED_BUNDLE_ID="com.littlesnowyowl.animalpairs"
@@ -49,6 +52,11 @@ check APFullUnlockProductID "$EXPECTED_PRODUCT_ID"
 check APSupportURL "$EXPECTED_SUPPORT_URL"
 check APPrivacyPolicyURL "$EXPECTED_PRIVACY_URL"
 check APTermsOfUseURL "$EXPECTED_TERMS_URL"
+# Home Screen icons: CFBundleIcons (iPhone) and CFBundleIcons~ipad (iPad).
+for ICONS in CFBundleIcons "CFBundleIcons~ipad"; do
+    check "$ICONS:CFBundlePrimaryIcon:CFBundleIconName" "AppIcon"
+    check "$ICONS:CFBundleAlternateIcons:AppIcon-Christmas:CFBundleIconName" "AppIcon-Christmas"
+done
 # The bundled opening video (never streamed).
 VIDEO="$ARCHIVE/Products/Applications/AnimalPairs.app/opening_video.mp4"
 if [ -f "$VIDEO" ] && [ "$(wc -c < "$VIDEO")" -gt 1000000 ]; then

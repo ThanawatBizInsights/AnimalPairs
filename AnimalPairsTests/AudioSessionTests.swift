@@ -32,7 +32,8 @@ final class AudioSessionTests: XCTestCase {
                              snapshots: RoundSnapshotStore(directory: AppTestSupport.temporaryDirectory()),
                              playsOpeningVideo: false,
                              audioSession: recordingSession(recorder),
-                             purchases: AppTestSupport.freeTierPurchases())
+                             purchases: AppTestSupport.freeTierPurchases(),
+                             iconController: FakeAppIcon())   // never the simulator's real icon
         model.start()                       // launch
         model.scenePhaseChanged(.active)    // first .active: coalesced with the launch request
         for _ in 0..<50 where model.audio.session.state != .active {

@@ -24,7 +24,8 @@ enum AppTestSupport {
                           playsOpeningVideo: Bool = false,
                           purchases: PurchaseManager? = nil,
                           christmasLookAvailable: Bool = true,
-                          now: @escaping () -> Date = { AppTestSupport.outOfSeason }) -> AppModel {
+                          now: @escaping () -> Date = { AppTestSupport.outOfSeason },
+                          icon: FakeAppIcon? = nil) -> AppModel {
         AppModel(settings: SettingsStore(defaults: defaults ?? isolatedDefaults()),
                  configuration: AppConfiguration(fullUnlockProductID: AppConfiguration.defaultFullUnlockProductID,
                                                  privacyPolicyURL: nil, supportURL: nil,
@@ -34,7 +35,8 @@ enum AppTestSupport {
                  playsOpeningVideo: playsOpeningVideo,
                  audioSession: activeSession(),
                  purchases: purchases ?? freeTierPurchases(),
-                 now: now)
+                 now: now,
+                 iconController: icon ?? FakeAppIcon())
     }
 
     /// A purchase manager for tests that are not about purchases: its own
@@ -80,6 +82,29 @@ enum AppTestSupport {
                      attempts: 4, hintsUsed: 1, pairCount: 3,
                      startedAt: Date(timeIntervalSince1970: Double(i) * 100),
                      completedAt: Date(timeIntervalSince1970: Double(i) * 100 + 50))
+    }
+}
+
+/// Stands in for UIApplication's alternate icon API, so no test ever changes
+/// the simulator's real Home Screen icon (or shows Apple's alert). Answers
+/// at once, like iOS on success, unless told to fail.
+@MainActor
+final class FakeAppIcon: AlternateIconControlling {
+    var supportsAlternateIcons = true
+    var alternateIconName: String?
+    var canChangeIconNow = true
+    var failure: Error?
+    /// Every icon iOS was asked for, in order (`nil` = the primary icon).
+    private(set) var requests: [String?] = []
+
+    init(showing name: String? = nil) {
+        alternateIconName = name
+    }
+
+    func setAlternateIconName(_ name: String?, completion: @escaping @MainActor (Error?) -> Void) {
+        requests.append(name)
+        if failure == nil { alternateIconName = name }
+        completion(failure)
     }
 }
 

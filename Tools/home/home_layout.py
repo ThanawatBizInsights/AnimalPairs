@@ -137,19 +137,18 @@ class Layout:
         pad, size = bar["padding"], bar["controlSize"]
         y0 = self.y0 + (bar["height"] - size) / 2
         right = self.x0 + self.w - pad
-        if "controls" in self.layout:   # a centred row (Christmas portrait): Look, Sound, Settings
+        if "controls" in self.layout:   # a centred row (Christmas portrait): Sound, Settings
             c = self.layout["controls"]
             cx, cy = self.x0 + c["cx"] * self.w, self.y0 + c["cy"] * self.h
-            row = 3 * size + 2 * 12
+            row = 2 * size + 12
             x = cx - row / 2
-            look, sound, settings = ((x + i * (size + 12), cy - size / 2, x + i * (size + 12) + size, cy + size / 2)
-                                     for i in range(3))
-            return [("Settings", settings), ("Sound", sound), ("Look", look)]
+            sound, settings = ((x + i * (size + 12), cy - size / 2, x + i * (size + 12) + size, cy + size / 2)
+                               for i in range(2))
+            return [("Settings", settings), ("Sound", sound)]
         settings = (right - size, y0, right, y0 + size)
         sound = (right - 2 * size - 12, y0, right - size - 12, y0 + size)
-        # 1.0.1: the Christmas-look switch sits left of Sound (HomeTopBar).
-        look = (right - 3 * size - 24, y0, right - 2 * size - 24, y0 + size)
-        return [("Settings", settings), ("Sound", sound), ("Look", look)]
+        # 1.0.1 build 25: no look switch any more (the look follows the date).
+        return [("Settings", settings), ("Sound", sound)]
 
 
 THEME = "classic"
