@@ -57,10 +57,32 @@ public enum EntitlementResolver {
     }
 }
 
-/// User-visible state of a purchase or restore attempt.
+/// Whether the Full Game Unlock product (its localized price) has been
+/// fetched from the App Store. Kept apart from `PurchaseFlowState` so a price
+/// lookup that finishes late can never overwrite, or discard the outcome of,
+/// a purchase, Restore or offer-code redemption that is under way.
+public enum ProductLoadState: Equatable, Sendable {
+    case notLoaded
+    case loading
+    case loaded
+    /// The App Store answered without the product (not set up, not sold in
+    /// this storefront).
+    case unavailable
+    /// The App Store could not be reached.
+    case networkUnavailable
+
+    /// The message a Buy attempt ends with when there is no product to buy.
+    /// A lookup that is still running or never ran counts as not reached.
+    public var purchaseWithoutProduct: PurchaseFlowState {
+        self == .unavailable ? .productUnavailable : .networkUnavailable
+    }
+}
+
+/// User-visible state of a purchase, Restore or offer-code redemption.
+/// Loading the product's price is tracked separately (`ProductLoadState`).
 public enum PurchaseFlowState: Equatable, Sendable {
     case idle
-    case loadingProducts
+    /// Buy was attempted but the App Store did not return the product.
     case productUnavailable
     case purchasing
     case purchased

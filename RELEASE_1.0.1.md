@@ -171,13 +171,15 @@ The setup-screen screenshot you mentioned did not arrive (only Christmas.zip
 and Violin.zip did); the fixes above are based on the code.
 
 ## 4. Art
-* **New app icon (1.0.1):** Santa Momo, Iris and Nori around a paw card in the snow
-  (supplied 9 Dec 2026). Source: `Design/Reference/Supplied/ui_app_icon_christmas.webp`
-  (1254², RGB). The built `AppIcon.appiconset/AppIcon.png` is 1024², opaque, full-bleed;
-  it is only resized. Its bottom corners are real snow, so the 1.0 white-corner fill is
-  not applied. It was checked under the iOS corner mask at 512 to 40 px: nothing important
-  is clipped. The 1.0 icon source `ui_app_icon.png` is kept unchanged. The icon is
-  the same all year (no automatic seasonal swap).
+* **Everyday app icon (1.0.1, changed 10 Dec 2026):** Momo, Iris and Nori around a lavender paw
+  card with leaves and flowers (no Santa outfits). Source:
+  `Design/Reference/Supplied/ui_app_icon_everyday.webp` (1254², RGB, supplied with white
+  pre-rounded corners). `build_ui_graphics.py` fills those corners from the neighbouring art,
+  as for 1.0, and writes `AppIcon.appiconset/AppIcon.png` (1024², opaque, square). It was
+  checked under the iOS corner mask: no white shows. The icon is the same all year
+  (no seasonal or alternate icon); the Christmas look stays inside the app.
+* The Santa icon supplied on 9 Dec (`ui_app_icon_christmas.webp`) is **not used** in 1.0.1 and is
+  kept unchanged, as is the 1.0 source `ui_app_icon.png`.
 * Supplied files are copied with clean names to `Design/Reference/Supplied/`:
   `<animal>_santa.png` and `<animal>_violin.png`; and in `Christmas/`, the backgrounds, the tree and
   `Decorations/`. `__MACOSX` and `.DS_Store` entries were ignored.
@@ -340,7 +342,7 @@ git pull --ff-only ~/Downloads/<update>.bundle christmas-1.0.1
 ```
 
 Updates so far:
-* `animal-pairs-1.0.1-icon-update.bundle`: the new app icon;
+* `animal-pairs-1.0.1-icon-update.bundle`: the Santa app icon (replaced by the everyday icon on 10 Dec);
 * `animal-pairs-1.0.1-christmas-home.bundle`: the Christmas Home from your mockups, with the snowy
   wordmark and the portrait and landscape menu paintings;
 * `animal-pairs-1.0.1-christmas-switch.bundle`: the `AP_CHRISTMAS_LOOK` build setting;
@@ -348,7 +350,21 @@ Updates so far:
   layouts, the idle wiggle and the Play button press;
 * 10 Dec, on GitHub only (`git pull` on `christmas-1.0.1`): seasonal Automatic/Normal/Christmas look,
   bigger Home friends and the iPad portrait layout, the Christmas card back and Setup holly, the
-  four Christmas music loops (generated and bundled after your approval) and these notes. Previews: `Design/Previews/1.0.1-seasonal/`.
+  four Christmas music loops (generated and bundled after your approval) and these notes. Previews: `Design/Previews/1.0.1-seasonal/`;
+* 10 Dec, release fixes on `christmas-1.0.1`: the everyday app icon, the StoreKit price-loading fix
+  (below) and a corrected checklist (no resume after the app is fully closed).
+
+**StoreKit price loading (10 Dec fix).** `PurchaseManager` keeps the price lookup
+(`productLoadState`: not loaded, loading, loaded, unavailable, App Store not reached) apart from the
+parent's actions (`flowState`: Buy, Restore, Redeem). A lookup that finishes late no longer
+overwrites Restore or Redeem, so their messages stay, and closing the offer-code sheet always
+re-reads the verified entitlements. Overlapping lookups (launch and *Try again*) share one request.
+Parents says "Loading the price…" while it loads, and tells "App Store not reached" apart from "not
+available". If Buy is somehow reached without a product, it waits for a running lookup and then
+reports the real reason. Product ID, parental gate and the free/paid rules are unchanged.
+Regression tests (`PurchaseTests`, hosted, need Xcode): a late price after Restore, a price
+arriving during Restore, during an open redeem sheet and as the sheet closes, a failed lookup
+(network and storefront) during Restore and Redeem, and overlapping lookups.
 
 Run it:
 1. Open **`AnimalPairs.xcodeproj`** in Xcode 16+.
@@ -360,7 +376,8 @@ Run it:
 
 ## 8. Local test checklist (iPhone and iPad)
 - [ ] Parents → version shows **1.0.1 (14)**.
-- [ ] The new icon shows on the Home Screen. Delete the app first if the old icon is cached.
+- [ ] The everyday icon (Momo, Iris and Nori with the lavender paw card, no Santa outfits) shows on the
+      Home Screen in every look. Delete the app first if an older icon is cached.
 - [ ] Everyday look:
   - [ ] Home, Setup, game, pause, results and Parents look exactly like 1.0;
   - [ ] the music is the 1.0 music.
@@ -413,8 +430,11 @@ Run it:
 - [ ] Pause and resume; go to the background and come back (music resumes where it was).
 - [ ] Phone call or Siri interruption.
 - [ ] Purchases unchanged: Buy, Restore and the locked options behave as in 1.0.
-- [ ] A round saved in 1.0 still resumes after installing over 1.0 (install the App Store 1.0, start a round, background it,
-      then Run 1.0.1 from Xcode).
+- [ ] Pause a round, switch to another app, then return: the same round is on screen (same cards, same matches),
+      and **Keep playing** in the pause menu continues it.
+- [ ] Installing over 1.0 with a round saved by 1.0 (install the App Store 1.0, start a round, background it,
+      then Run 1.0.1 from Xcode): 1.0.1 opens normally on Home with no error notice. Home has no Keep Playing
+      button, so that round is not offered after the app was fully closed; a new round starts normally.
 
 ## 9. App Store (for later — nothing submitted)
 **What's New in 1.0.1 (draft):**
@@ -422,7 +442,7 @@ Run it:
 A cozy Christmas update!
 • A seasonal Christmas look: snowy scenes, the ten friends in Santa outfits, snowy card backs and gentle holiday music. It turns on by itself from 1 December to 6 January and back to the usual look afterwards.
 • Prefer one look all year? Tap the snowflake on the home screen, or choose Automatic, Normal or Christmas in the Parents area.
-• A new app icon with Momo, Iris and Nori dressed for the holidays.
+• A fresh app icon with Momo, Iris and Nori.
 • Choose your pictures: Animal Friends, Christmas, Music (violin) or Sports. Christmas and Music pictures are free to play in Classic with 6 or 12 cards.
 • Bigger friends on the home screen and clearer examples on the setup screen showing what makes a pair.
 ```

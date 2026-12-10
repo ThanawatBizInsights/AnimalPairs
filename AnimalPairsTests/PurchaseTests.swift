@@ -299,11 +299,149 @@ final class PurchaseTests: XCTestCase {
         XCTAssertEqual(manager.verifiedLevel, .fullGame)
     }
 
+    // MARK: Slow or failing price lookup during Restore and Redeem
+
+    /// A lookup held until the test releases it: a slow network.
+    private func makeSlowManager(gate: LookupGate, failure: (any Error & Sendable)? = nil,
+                                 defaults custom: UserDefaults? = nil) -> PurchaseManager {
+        let counter = gate.counter
+        let manager = PurchaseManager(productID: productID,
+                                      cacheStore: EntitlementCacheStore(defaults: custom ?? defaults),
+                                      lookupProduct: { id in
+                                          counter.increment()
+                                          await gate.wait()
+                                          if let failure { throw failure }
+                                          return try await Product.products(for: [id]).first
+                                      })
+        #if DEBUG
+        manager.debugMockUnlocked = false
+        #endif
+        return manager
+    }
+
+    /// Starts the price lookup and returns once it is waiting on the gate.
+    private func startLookup(_ manager: PurchaseManager) async -> Task<Void, Never> {
+        let load = Task { await manager.loadProduct() }
+        for _ in 0..<200 where manager.productLoadState != .loading { await Task.yield() }
+        XCTAssertEqual(manager.productLoadState, .loading)
+        XCTAssertNil(manager.product)
+        XCTAssertEqual(manager.flowState, .idle, "loading the price is not a parent action")
+        return load
+    }
+
+    func testPriceArrivingAfterRestoreKeepsTheRestoreMessage() async throws {
+        let gate = LookupGate()
+        let manager = makeSlowManager(gate: gate)
+        let load = await startLookup(manager)
+        await manager.restore()
+        XCTAssertEqual(manager.flowState, .restoreFoundNothing)
+        gate.release()                                           // the price comes in late
+        await load.value
+        XCTAssertEqual(manager.productLoadState, .loaded)
+        XCTAssertNotNil(manager.product)
+        XCTAssertEqual(manager.flowState, .restoreFoundNothing, "the late lookup must not clear Restore's outcome")
+        assertFreeTier(manager)
+    }
+
+    func testPriceArrivingDuringRestoreKeepsTheRestoredPurchase() async throws {
+        try session.buyProduct(productIdentifier: productID)
+        let gate = LookupGate()
+        let manager = makeSlowManager(gate: gate, defaults: AppTestSupport.isolatedDefaults())
+        let load = await startLookup(manager)
+        async let restoring: Void = manager.restore()
+        gate.release()
+        await load.value
+        await restoring
+        XCTAssertEqual(manager.flowState, .restored)
+        XCTAssertEqual(manager.productLoadState, .loaded)
+        assertEverythingUnlocked(manager)
+    }
+
+    func testPriceArrivingWhileTheRedeemSheetIsOpenKeepsTheRedemption() async throws {
+        let gate = LookupGate()
+        let manager = makeSlowManager(gate: gate)
+        manager.redemptionWait = 0.5
+        let load = await startLookup(manager)
+        manager.beginRedemption()
+        gate.release()
+        await load.value
+        XCTAssertEqual(manager.productLoadState, .loaded)
+        XCTAssertEqual(manager.flowState, .redeeming, "the sheet is still open")
+        XCTAssertTrue(manager.isRedeemSheetPresented)
+        await manager.redemptionSheetClosed(.success(()))
+        XCTAssertEqual(manager.flowState, .redeemFoundNothing, "closing still rechecks and reports")
+        XCTAssertFalse(manager.isRedeemSheetPresented)
+        assertFreeTier(manager)
+    }
+
+    func testRedemptionIsRecheckedWhenThePriceArrivesAsTheSheetCloses() async throws {
+        let gate = LookupGate()
+        let manager = makeSlowManager(gate: gate)
+        manager.redemptionWait = 3
+        let load = await startLookup(manager)
+        manager.beginRedemption()
+        try session.buyProduct(productIdentifier: productID)    // the code was accepted
+        async let closing: Void = manager.redemptionSheetClosed(.success(()))
+        gate.release()                                           // and the price lands at the same moment
+        await load.value
+        await closing
+        XCTAssertEqual(manager.flowState, .redeemed)
+        XCTAssertEqual(manager.verifiedLevel, .fullGame)
+        XCTAssertEqual(manager.productLoadState, .loaded)
+    }
+
+    func testFailedLookupDuringRestoreKeepsTheRestoreOutcome() async throws {
+        try session.buyProduct(productIdentifier: productID)
+        let gate = LookupGate()
+        let manager = makeSlowManager(gate: gate, failure: URLError(.notConnectedToInternet),
+                                      defaults: AppTestSupport.isolatedDefaults())
+        let load = await startLookup(manager)
+        async let restoring: Void = manager.restore()
+        gate.release()
+        await load.value
+        await restoring
+        XCTAssertEqual(manager.productLoadState, .networkUnavailable)
+        XCTAssertNil(manager.product)
+        XCTAssertEqual(manager.flowState, .restored, "Restore does not need the price")
+        assertEverythingUnlocked(manager)
+    }
+
+    func testFailedLookupDuringRedeemStillRechecksWhenTheSheetCloses() async throws {
+        let gate = LookupGate()
+        let manager = makeSlowManager(gate: gate, failure: StoreKitError.notAvailableInStorefront)
+        manager.redemptionWait = 3
+        let load = await startLookup(manager)
+        manager.beginRedemption()
+        gate.release()
+        await load.value
+        XCTAssertEqual(manager.productLoadState, .unavailable)
+        XCTAssertEqual(manager.flowState, .redeeming, "a failed lookup does not end the redemption")
+        try session.buyProduct(productIdentifier: productID)
+        await manager.redemptionSheetClosed(.success(()))
+        XCTAssertEqual(manager.flowState, .redeemed)
+        XCTAssertEqual(manager.verifiedLevel, .fullGame)
+    }
+
+    func testOverlappingPriceLookupsShareOneRequest() async throws {
+        let gate = LookupGate()
+        let manager = makeSlowManager(gate: gate)
+        let first = await startLookup(manager)
+        let retry = Task { await manager.loadProduct() }         // "Try again" while it is still loading
+        await Task.yield()
+        gate.release()
+        await first.value
+        await retry.value
+        XCTAssertEqual(gate.counter.value, 1)
+        XCTAssertEqual(manager.productLoadState, .loaded)
+    }
+
     func testStoreErrorsBecomeParentMessages() {
         XCTAssertEqual(PurchaseManager.flowState(for: StoreKitError.userCancelled), .cancelled)
         XCTAssertEqual(PurchaseManager.flowState(for: StoreKitError.networkError(URLError(.notConnectedToInternet))),
                        .networkUnavailable)
         XCTAssertEqual(PurchaseManager.flowState(for: URLError(.timedOut)), .networkUnavailable)
+        XCTAssertEqual(PurchaseManager.productLoadState(for: URLError(.timedOut)), .networkUnavailable)
+        XCTAssertEqual(PurchaseManager.productLoadState(for: StoreKitError.notAvailableInStorefront), .unavailable)
     }
 
     // MARK: Saved Full Game Unlock rounds during StoreKit startup
@@ -368,4 +506,34 @@ final class PurchaseTests: XCTestCase {
         XCTAssertEqual(model.route, .home)
         XCTAssertTrue(RoundSnapshotStore(directory: directory).hasSnapshot)
     }
+}
+
+/// Holds a product lookup until the test releases it, and counts lookups.
+private final class LookupGate: Sendable {
+    let counter = LookupCounter()
+    private let stream: AsyncStream<Void>
+    private let continuation: AsyncStream<Void>.Continuation
+
+    init() {
+        let pair = AsyncStream.makeStream(of: Void.self)
+        stream = pair.stream
+        continuation = pair.continuation
+    }
+
+    func wait() async {
+        for await _ in stream { return }
+    }
+
+    func release() {
+        continuation.yield()
+        continuation.finish()
+    }
+}
+
+private final class LookupCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+
+    var value: Int { lock.withLock { count } }
+    func increment() { lock.withLock { count += 1 } }
 }

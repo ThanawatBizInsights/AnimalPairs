@@ -139,10 +139,12 @@ struct ParentsView: View {
                     Text(t("unlock.terms", product.displayPrice))
                         .font(.rounded(.footnote))
                         .foregroundStyle(Palette.brownSoft)
-                } else if purchases.flowState == .loadingProducts {
+                } else if purchases.productLoadState == .notLoaded || purchases.productLoadState == .loading {
+                    // Restore and Redeem stay available while the price loads.
                     ProgressView(t["parents.unlock.loading"])
                 } else {
-                    Text(t["parents.unlock.unavailable"])
+                    Text(t[purchases.productLoadState == .networkUnavailable
+                           ? "parents.unlock.offline" : "parents.unlock.unavailable"])
                         .font(.rounded(.callout))
                         .foregroundStyle(Palette.brownSoft)
                     Button(t["parents.unlock.retry"]) { Task { await purchases.loadProduct() } }
@@ -357,7 +359,8 @@ struct ParentsView: View {
     private func flowMessage(_ state: PurchaseFlowState) -> String? {
         let t = model.localizer
         switch state {
-        case .idle, .loadingProducts, .productUnavailable: return nil
+        // The product section already says why there is no price.
+        case .idle, .productUnavailable: return nil
         case .redeeming: return t["purchase.redeeming"]
         case .checkingRedemption: return t["purchase.checkingRedemption"]
         case .redeemed: return t["purchase.redeemed"]

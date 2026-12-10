@@ -2476,6 +2476,17 @@
         }
       }
     },
+    "parents.unlock.offline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t reach the App Store to load the price. Check the internet connection and try again."
+          }
+        }
+      }
+    },
     "parents.unlock.retry": {
       "extractionState": "manual",
       "localizations": {
@@ -2493,7 +2504,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The App Store didn’t return Full Game Unlock. Check the internet connection and try again."
+            "value": "The App Store didn’t return Full Game Unlock. Please try again later."
           }
         }
       }

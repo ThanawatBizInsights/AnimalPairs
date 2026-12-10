@@ -57,7 +57,7 @@ xcodebuild -project AnimalPairs.xcodeproj -scheme AnimalPairs \
 | Suite | Where | How |
 | --- | --- | --- |
 | `AnimalPairsCoreTests` (93 tests) — deck cardinality and mode rules, exact image vs same-animal/different-pose, rapid taps, stale callbacks, hint accounting, pause/normalize, snapshot corruption/migration/restore, history de-duplication and trimming, entitlement decisions, parental gate | `Packages/AnimalPairsKit` | `swift test` in that folder (macOS or Linux), or Xcode test action |
-| `AnimalPairsTests` — SwiftData history, background → save → relaunch → resume without reshuffle, corrupt snapshot vs history, reset keeps purchases, parent-access expiry, VoiceOver labels never reveal covered cards, English-only text and bundle, **StoreKitTest** one-time purchase states (purchase, relaunch, other device, Ask to Buy pending, cancel, failure, refund, restore) | `AnimalPairsTests/` (hosted by the app) | Xcode test action on an iPhone and an iPad simulator |
+| `AnimalPairsTests` — SwiftData history, background → save → relaunch → model-level restore without reshuffle (Home has no Keep Playing button), corrupt snapshot vs history, reset keeps purchases, parent-access expiry, VoiceOver labels never reveal covered cards, English-only text and bundle, **StoreKitTest** one-time purchase states (purchase, relaunch, other device, Ask to Buy pending, cancel, failure, refund, restore) | `AnimalPairsTests/` (hosted by the app) | Xcode test action on an iPhone and an iPad simulator |
 | Backend (18 tests) | `backend/` | see [backend/README.md](backend/README.md) |
 | String Catalog coverage (every key used has English text) | `Tools/localization/check_strings.py` | `python3 Tools/localization/check_strings.py` |
 

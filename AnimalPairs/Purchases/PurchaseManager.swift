@@ -51,14 +51,23 @@ struct EntitlementCacheStore {
 /// * The cached verified transaction ID keeps an offline launch unlocked; it
 ///   is never proof of purchase on its own.
 /// * The price comes from StoreKit (`displayPrice`), never from the app.
+/// * Loading the product (`productLoadState`) and the parent's actions
+///   (`flowState`: Buy, Restore, Redeem) are separate states. A price lookup
+///   that finishes late never changes, ends or hides an action's outcome.
 /// * Every purchase action is reached only from Parents, behind the gate.
 /// * Resetting game progress never touches this state.
 @MainActor
 @Observable
 final class PurchaseManager {
+    /// Looks up the unlock product. Tests inject a slow or failing lookup.
+    typealias ProductLookup = @Sendable (String) async throws -> Product?
+
     let productID: String
     private(set) var product: Product?
+    /// Only `loadProduct()` changes this, and it never touches `flowState`.
+    private(set) var productLoadState: ProductLoadState = .notLoaded
     private(set) var verifiedLevel: AccessLevel
+    /// Buy, Restore and Redeem only. Product loading never writes it.
     private(set) var flowState: PurchaseFlowState = .idle
     private(set) var lastStoreError: String?
     /// True when the newest verified transaction for the unlock was refunded
@@ -67,12 +76,18 @@ final class PurchaseManager {
     /// Drives `.offerCodeRedemption(isPresented:)` in the Parents area.
     var isRedeemSheetPresented = false
     @ObservationIgnored private var unlockedBeforeRedemption = false
+    /// True from opening the redeem sheet until its close has been handled,
+    /// so the close is handled exactly once whatever `flowState` says.
+    @ObservationIgnored private var redemptionAwaitingClose = false
     /// How long to wait after the redeem sheet closes for StoreKit to deliver
     /// the verified transaction before saying nothing was redeemed.
     @ObservationIgnored var redemptionWait: TimeInterval = 8
 
     private let cacheStore: EntitlementCacheStore
     private var cache: CachedEntitlement?
+    @ObservationIgnored private let lookupProduct: ProductLookup
+    /// The running lookup, shared by every caller (launch, Try again, Buy).
+    @ObservationIgnored private var productLoadTask: Task<Void, Never>?
     @ObservationIgnored private var updatesTask: Task<Void, Never>?
     /// Called on the main actor whenever the level the game uses changes
     /// (StoreKit confirming or removing the purchase, Restore, a refund).
@@ -89,9 +104,11 @@ final class PurchaseManager {
     }
     #endif
 
-    init(productID: String, cacheStore: EntitlementCacheStore = EntitlementCacheStore()) {
+    init(productID: String, cacheStore: EntitlementCacheStore = EntitlementCacheStore(),
+         lookupProduct: @escaping ProductLookup = { try await Product.products(for: [$0]).first }) {
         self.productID = productID
         self.cacheStore = cacheStore
+        self.lookupProduct = lookupProduct
         // Until StoreKit answers, honour a previously *verified* purchase.
         let cached = cacheStore.load()
         self.cache = cached
@@ -125,25 +142,32 @@ final class PurchaseManager {
         }
     }
 
+    /// Fetches the product and its localized price. Changes only `product`
+    /// and `productLoadState`: a purchase, Restore or redemption running at
+    /// the same time keeps its own state and outcome. Concurrent callers share
+    /// one lookup.
     func loadProduct() async {
         if product != nil { return }
-        flowState = .loadingProducts
-        do {
-            try await fetchProduct()
-            flowState = product == nil ? .productUnavailable : .idle
-        } catch {
-            flowState = Self.isNetworkProblem(error) ? .networkUnavailable : .productUnavailable
+        if let running = productLoadTask {
+            await running.value
+            return
         }
+        productLoadState = .loading
+        let task = Task { await runProductLookup() }
+        productLoadTask = task
+        await task.value
+        productLoadTask = nil
     }
 
-    /// Loads the product without changing the visible flow state.
-    private func fetchProduct() async throws {
+    private func runProductLookup() async {
         do {
-            product = try await Product.products(for: [productID]).first
+            let found = try await lookupProduct(productID)
             lastStoreError = nil
+            if product == nil { product = found }
+            productLoadState = product == nil ? .unavailable : .loaded
         } catch {
             lastStoreError = error.localizedDescription
-            throw error
+            productLoadState = Self.productLoadState(for: error)
         }
     }
 
@@ -180,11 +204,16 @@ final class PurchaseManager {
     func purchase(using action: PurchaseAction) async {
         guard !flowState.isBusy else { return }          // one request at a time
         guard verifiedLevel != .fullGame else { return } // already owned
+        flowState = .purchasing
+        if product == nil {
+            // Buy is only offered with a price; on a slow network the lookup
+            // may still be running, so wait for it rather than failing early.
+            await loadProduct()
+        }
         guard let product else {
-            flowState = .productUnavailable
+            flowState = productLoadState.purchaseWithoutProduct
             return
         }
-        flowState = .purchasing
         do {
             let result = try await action(product)
             await handle(result: result)
@@ -245,19 +274,28 @@ final class PurchaseManager {
     func beginRedemption() {
         guard !flowState.isBusy else { return }
         unlockedBeforeRedemption = verifiedLevel == .fullGame
+        redemptionAwaitingClose = true
         flowState = .redeeming
         isRedeemSheetPresented = true
     }
 
-    /// Called when the sheet closes, whatever happened in it. Unlocks only
-    /// if StoreKit now has a verified transaction for the unlock product.
+    /// Called when the sheet closes, whatever happened in it. Always re-reads
+    /// the verified entitlements; unlocks only if StoreKit now has a verified
+    /// transaction for the unlock product.
     func redemptionSheetClosed(_ result: Result<Void, Error>) async {
         // Reported once per sheet, whether by its completion or by a dismissal.
-        guard flowState == .redeeming else { return }
+        guard redemptionAwaitingClose else { return }
+        redemptionAwaitingClose = false
         isRedeemSheetPresented = false
-        flowState = .checkingRedemption
         var networkProblem = false
         if case .failure(let error) = result { networkProblem = Self.isNetworkProblem(error) }
+        guard flowState == .redeeming else {
+            // `updates` already reported the redeemed transaction while the
+            // sheet was open; confirm against the entitlements all the same.
+            await refreshEntitlements()
+            return
+        }
+        flowState = .checkingRedemption
         await refreshEntitlements()
         // A redemption's transaction can arrive through `updates` a moment
         // after the sheet closes; wait briefly for it.
@@ -282,7 +320,7 @@ final class PurchaseManager {
     }
 
     func clearFlowMessage() {
-        if flowState != .purchasing && flowState != .restoring { flowState = .idle }
+        if !flowState.isBusy { flowState = .idle }
     }
 
     // MARK: Private
@@ -317,6 +355,10 @@ final class PurchaseManager {
         if let storeError = error as? StoreKitError, case .networkError = storeError { return true }
         if error is URLError { return true }
         return (error as NSError).domain == NSURLErrorDomain
+    }
+
+    nonisolated static func productLoadState(for error: Error) -> ProductLoadState {
+        isNetworkProblem(error) ? .networkUnavailable : .unavailable
     }
 
     nonisolated static func flowState(for error: Error) -> PurchaseFlowState {

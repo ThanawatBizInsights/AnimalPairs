@@ -120,6 +120,14 @@ final class EntitlementResolverTests: XCTestCase {
         XCTAssertTrue(idle.allSatisfy { !$0.isBusy })
     }
 
+    func testBuyingWithoutAProductSaysWhy() {
+        XCTAssertEqual(ProductLoadState.unavailable.purchaseWithoutProduct, .productUnavailable)
+        XCTAssertEqual(ProductLoadState.networkUnavailable.purchaseWithoutProduct, .networkUnavailable)
+        // Still looking it up on a slow network, or never looked up: not reached yet.
+        XCTAssertEqual(ProductLoadState.loading.purchaseWithoutProduct, .networkUnavailable)
+        XCTAssertEqual(ProductLoadState.notLoaded.purchaseWithoutProduct, .networkUnavailable)
+    }
+
     func testFullGameUnlocksExactlyThePremiumFeatures() {
         let starter = ContentAccessPolicy(level: .starter)
         let full = ContentAccessPolicy(level: .fullGame)

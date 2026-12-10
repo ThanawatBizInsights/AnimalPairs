@@ -7,10 +7,12 @@ Run from the repository root (after ``pip install -r Tools/requirements.txt``):
 
 Sources (kept untouched) in ``Design/Reference/Supplied/``:
 
-* ``ui_app_icon_christmas.webp`` → ``AppIcon.appiconset`` (1024 px, opaque, square)
-  — the app icon from version 1.0.1 (Santa Momo, Iris and Nori with a card).
-  ``ui_app_icon.png`` is the 1.0 icon, kept as the original; build it with
-  ``ICON_SOURCE = "ui_app_icon.png"`` and ``ICON_HAS_WHITE_CORNERS = True``.
+* ``ui_app_icon_everyday.webp`` → ``AppIcon.appiconset`` (1024 px, opaque, square)
+  — the everyday app icon used from version 1.0.1 (Momo, Iris and Nori with a
+  paw card), supplied 10 Dec 2026 with white, pre-rounded corners.
+  ``ui_app_icon.png`` is the 1.0 icon and ``ui_app_icon_christmas.webp`` the
+  Santa icon (not used in 1.0.1); both are kept unchanged. The Santa icon is
+  full-bleed: build it with ``ICON_HAS_WHITE_CORNERS = False``.
 * ``ui_wordmark.png``       → ``UI/brand_wordmark``      (Home and Welcome title)
 * ``ui_group_animals.png``  → ``UI/home_group_animals``  (Home and Welcome)
 * ``ui_trophy_badge.png``   → ``UI/results_trophy``      (Results)
@@ -19,7 +21,7 @@ Sources (kept untouched) in ``Design/Reference/Supplied/``:
 
 Processing:
 
-* The 1.0 icon was delivered with white, pre-rounded corners. iPadOS applies its
+* The 1.0 and everyday icons were delivered with white, pre-rounded corners. iPadOS applies its
   own (smaller-radius) mask, which would leave white slivers, so the white
   corner regions are filled from the neighbouring artwork. Nothing is cropped.
 * Transparent graphics get the same speck/halo cleanup as the character art
@@ -64,10 +66,10 @@ def trimmed(image: Image.Image) -> Image.Image:
     return image.crop(image.getchannel("A").getbbox())
 
 
-ICON_SOURCE = "ui_app_icon_christmas.webp"
-# The 1.0.1 icon is full-bleed (its bottom corners are real snow), so it is
-# only resized; the white-corner fill below is for the 1.0 original.
-ICON_HAS_WHITE_CORNERS = False
+ICON_SOURCE = "ui_app_icon_everyday.webp"
+# The everyday icon has white, pre-rounded corners, so they are filled from the
+# neighbouring artwork. (The Santa icon is full-bleed and is only resized.)
+ICON_HAS_WHITE_CORNERS = True
 
 
 def build_icon() -> None:
