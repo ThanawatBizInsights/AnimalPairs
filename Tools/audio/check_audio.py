@@ -6,7 +6,9 @@ Run from the repository root: ``python3 Tools/audio/check_audio.py``
 * Only approved sounds and synthesized fallbacks are bundled in the app.
 * Nothing awaiting review, planned or rejected is bundled.
 * Every approved sound has its bundled file (Sounds/, its subfolders, Music/).
-* Every AnimalPairsMusicTrack the app knows has an approved file listed in music_tracks.json.
+* Every AnimalPairsMusicTrack the app knows has an approved file listed in
+  music_tracks.json, or is still planned / awaiting review (reported, not an
+  error: the app falls back to the bundled loops).
 * Approved animal clips match animal_clips.json and are named <animal>_<variant>.
 * Every ``SoundEffect`` in AudioManager.swift has a manifest entry; any
   bundled voice file has an approved English manifest entry.
@@ -74,7 +76,12 @@ def main() -> int:
     for name in sorted(approved_music ^ indexed_music):
         problems.append(f"music track {name} is not both approved and in music_tracks.json")
     swift_music = (ROOT / "Packages/AnimalPairsKit/Sources/AnimalPairsCore/Audio/Music.swift").read_text()
-    for name in sorted(set(re.findall(r'= "(music_[a-z_]+)"', swift_music)) - approved_music):
+    # A track still being prepared ("planned" or "awaiting_review") may be
+    # named in the app ahead of its file: MusicPolicy falls back to the
+    # bundled loops until it is approved and bundled. It is listed below.
+    pending_music = {s["name"] for s in sounds if s.get("kind") == "music"
+                     and s["status"] in ("planned", "awaiting_review")}
+    for name in sorted(set(re.findall(r'= "(music_[a-z_]+)"', swift_music)) - approved_music - pending_music):
         problems.append(f"AnimalPairsMusicTrack {name} has no approved, bundled file")
     missing_clips = sorted(s["name"] for s in sounds if s.get("kind") == "animal_clip" and s["status"] != "approved")
 
@@ -117,6 +124,8 @@ def main() -> int:
           f"{len(effects)} app effects; {len(approved_clips)} animal clips; {len(approved_music)} music tracks; "
           f"{len(videos)} video(s); "
           f"target: synchronized AnimalPairs/ folder")
+    if pending_music:
+        print(f"music not bundled yet (the app uses its fallback loops): {', '.join(sorted(pending_music))}")
     if missing_clips:
         print(f"animal clips not generated yet ({len(missing_clips)}): {', '.join(missing_clips)}")
     if problems:

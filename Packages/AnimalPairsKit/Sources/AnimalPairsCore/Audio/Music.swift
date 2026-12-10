@@ -6,16 +6,30 @@ public enum AnimalPairsMusicTrack: String, CaseIterable, Codable, Sendable {
     case meadow = "music_meadow"
     case focus = "music_focus"
     case celebration = "music_celebration"
-    /// Christmas look: calm loop for Home and choosing a board.
+    /// Christmas look: calm loop for Home and choosing a board (the first
+    /// 1.0.1 loop; stand-in while `christmasHome`/`christmasSetup` are missing).
     case christmasMenu = "music_christmas_menu"
-    /// Christmas look: slightly more playful loop while matching cards.
+    /// Christmas look: slightly more playful loop while matching cards (the
+    /// first 1.0.1 loop; stand-in while `christmasGame` is missing).
     case christmasPlay = "music_christmas_play"
+    /// Christmas look, Home: welcoming music box, soft bells, warm strings.
+    case christmasHome = "music_christmas_home"
+    /// Christmas look, choosing a board: light plucked strings, sleigh bells.
+    case christmasSetup = "music_christmas_setup"
+    /// Christmas look, playing: quiet, steady, low distraction (long loop).
+    case christmasGame = "music_christmas_game"
+    /// Christmas look, results: warm and gently celebratory, after the
+    /// results jingle.
+    case christmasTrophy = "music_christmas_trophy"
 }
 
 /// Where the child is, as far as music is concerned.
 public enum MusicScene: Equatable, Sendable {
-    /// Home, Welcome and choosing a board.
+    /// Home (and Welcome).
     case menus
+    /// Choosing a board. Same loop as Home in the everyday look, so moving
+    /// between them never restarts the music.
+    case setup
     /// Matching cards (including the pause menu).
     case game
     /// The results screen after a round.
@@ -31,28 +45,37 @@ public enum MusicScene: Equatable, Sendable {
 public enum MusicPolicy {
     /// Track for each scene. In the everyday look, Home, choosing a board and
     /// playing share one loop, so moving between them never restarts the
-    /// music. The Christmas look has a calm menu loop and a more playful game
-    /// loop; results and Parents keep their everyday tracks.
+    /// music. The Christmas look has its own loop for Home, choosing a board,
+    /// playing and the results; Parents keeps its everyday track.
     public static func track(for scene: MusicScene, theme: AppTheme = .classic) -> AnimalPairsMusicTrack? {
-        switch (scene, theme) {
-        case (.menus, .classic): .playground
-        case (.game, .classic): .playground
-        case (.menus, .christmas): .christmasMenu
-        case (.game, .christmas): .christmasPlay
-        case (.results, _): .celebration
-        case (.parents, _): .meadow
-        case (.silent, _): nil
+        candidates(for: scene, theme: theme).first
+    }
+
+    /// Tracks to try, best first. A Christmas screen whose own loop is not
+    /// bundled (yet) uses the first 1.0.1 Christmas loop, then the everyday
+    /// track, so a missing file never silences the game.
+    public static func candidates(for scene: MusicScene, theme: AppTheme) -> [AnimalPairsMusicTrack] {
+        let everyday: [AnimalPairsMusicTrack]
+        switch scene {
+        case .menus, .setup, .game: everyday = [.playground]
+        case .results: everyday = [.celebration]
+        case .parents: everyday = [.meadow]
+        case .silent: return []
+        }
+        guard theme == .christmas else { return everyday }
+        switch scene {
+        case .menus: return [.christmasHome, .christmasMenu] + everyday
+        case .setup: return [.christmasSetup, .christmasMenu] + everyday
+        case .game: return [.christmasGame, .christmasPlay] + everyday
+        case .results: return [.christmasTrophy] + everyday
+        case .parents, .silent: return everyday
         }
     }
 
-    /// The track to play, falling back to the everyday track when the
-    /// themed one is not bundled (or failed to load), so a missing file never
-    /// silences the game.
+    /// The track to play: the first candidate that is bundled (and loaded).
     public static func track(for scene: MusicScene, theme: AppTheme,
                              available: Set<AnimalPairsMusicTrack>) -> AnimalPairsMusicTrack? {
-        if let themed = track(for: scene, theme: theme), available.contains(themed) { return themed }
-        guard let everyday = track(for: scene, theme: .classic), available.contains(everyday) else { return nil }
-        return everyday
+        candidates(for: scene, theme: theme).first { available.contains($0) }
     }
 
     /// Seconds to wait before a scene's track fades in (the results jingle

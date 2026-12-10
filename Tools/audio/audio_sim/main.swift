@@ -193,7 +193,10 @@ final class Clock { var now = 100.0 }
         AnimalPairsMusicTrack.allCases.filter { t in musicPlayers(t).contains { $0.isPlaying && $0.volume > 0.001 } }
     }
     startedLog.removeAll()
-    check(music.availableTracks == Set(AnimalPairsMusicTrack.allCases), "all four tracks bundled: \(music.availableTracks)")
+    // The six loops bundled today; the four new Christmas loops are planned
+    // (MusicPolicy falls back to these until they are bundled).
+    let bundledLoops: Set<AnimalPairsMusicTrack> = [.playground, .meadow, .focus, .celebration, .christmasMenu, .christmasPlay]
+    check(music.availableTracks.isSuperset(of: bundledLoops), "every bundled loop loads: \(music.availableTracks)")
 
     // Switching Music on starts the Home loop.
     music.setScene(.menus); advance(1)

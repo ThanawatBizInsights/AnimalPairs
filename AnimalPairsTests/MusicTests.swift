@@ -63,7 +63,7 @@ final class MusicAppTests: XCTestCase {
 
     func testOneSceneAndTrackPerScreen() {
         XCTAssertEqual(AppModel.musicScene(for: .home), .menus)
-        XCTAssertEqual(AppModel.musicScene(for: .setup), .menus)
+        XCTAssertEqual(AppModel.musicScene(for: .setup), .setup)
         XCTAssertEqual(AppModel.musicScene(for: .game), .game)
         XCTAssertEqual(AppModel.musicScene(for: .parents), .parents)
         XCTAssertEqual(AppModel.musicScene(for: .parentGate), .parents)

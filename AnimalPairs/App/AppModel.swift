@@ -137,7 +137,8 @@ final class AppModel {
     static func musicScene(for route: Route) -> MusicScene {
         switch route {
         case .opening: .silent                       // the video has its own soundtrack
-        case .home, .setup: .menus
+        case .home: .menus
+        case .setup: .setup                         // same loop as Home in the Normal look
         case .game: .game
         case .results: .results
         case .parentGate, .parents: .parents

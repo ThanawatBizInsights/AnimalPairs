@@ -2288,6 +2288,86 @@
         "account_reported": 1320,
         "note": "2,640 credits for both 96 s requests (account 10,862 -> 13,502 on 2026-12-09), split evenly"
       }
+    },
+    {
+      "name": "music_christmas_home",
+      "batch": "batch_1_0_1_christmas_music_2",
+      "kind": "music",
+      "event": "Christmas look: Home (welcoming)",
+      "bpm_hint": 84,
+      "prompt": "Welcoming, gentle instrumental winter theme for a children's game home screen: a delicate music-box melody leads, with soft handbells and glockenspiel sparkles, warm legato strings holding soft chords underneath, and a light celesta answering the melody. Cozy, friendly snowy-morning mood, major key, about 84 BPM in 4/4. Original melody written for this game, not based on any existing carol, hymn, Christmas song or film theme. Instrumental only, no vocals, no singing, no speech, no choir. Gentle and soft for children aged 3 to 7, warm plush-toy storybook feel. No drum kit, no sharp hits, no cymbals, no heavy bass, nothing sudden or startling. Steady consistent texture from start to end with no intro and no ending, designed as a seamless background loop with room for sound effects on top.",
+      "request_ms": 96000,
+      "loop_seconds_range": [
+        60.0,
+        90.0,
+        75.0
+      ],
+      "file": "music_christmas_home.caf",
+      "bundle_dir": "AnimalPairs/Resources/Music",
+      "status": "planned",
+      "generations": 0,
+      "estimated_credits": 1320,
+      "estimate_note": "From the 1.0.1 Christmas loops: 1,320 credits reported for each 96 s request (about 13.75 credits per second). Not generated until the user approves the prompt, duration and cost."
+    },
+    {
+      "name": "music_christmas_setup",
+      "batch": "batch_1_0_1_christmas_music_2",
+      "kind": "music",
+      "event": "Christmas look: choosing a board (playful)",
+      "bpm_hint": 100,
+      "prompt": "Playful, light instrumental winter tune for choosing a game: plucked pizzicato strings and a soft harp carry a bouncy little melody, a gentle pulse from a soft, muted plucked bass, a soft flute answering, and light sleigh-bell accents on some beats. Curious, cheerful snowy-play mood, major key, about 100 BPM in 4/4. Original melody written for this game, not based on any existing carol, hymn, Christmas song or film theme. Instrumental only, no vocals, no singing, no speech, no choir. Gentle and soft for children aged 3 to 7, warm plush-toy storybook feel. No drum kit, no sharp hits, no cymbals, no heavy bass, nothing sudden or startling. Steady consistent texture from start to end with no intro and no ending, designed as a seamless background loop with room for sound effects on top.",
+      "request_ms": 96000,
+      "loop_seconds_range": [
+        60.0,
+        90.0,
+        75.0
+      ],
+      "file": "music_christmas_setup.caf",
+      "bundle_dir": "AnimalPairs/Resources/Music",
+      "status": "planned",
+      "generations": 0,
+      "estimated_credits": 1320,
+      "estimate_note": "From the 1.0.1 Christmas loops: 1,320 credits reported for each 96 s request (about 13.75 credits per second). Not generated until the user approves the prompt, duration and cost."
+    },
+    {
+      "name": "music_christmas_game",
+      "batch": "batch_1_0_1_christmas_music_2",
+      "kind": "music",
+      "event": "Christmas look: gameplay (quiet, low distraction)",
+      "bpm_hint": 76,
+      "prompt": "Quiet, steady, low-distraction instrumental winter background for a calm memory game: a soft felt-piano ostinato, muted pizzicato strings, a warm sustained string pad and an occasional very soft glockenspiel note. Minimal melody with no catchy hook, even dynamics, unhurried and focused, like gently falling snow. Major key, about 76 BPM in 4/4. It must stay pleasant when it repeats for several minutes. Original melody written for this game, not based on any existing carol, hymn, Christmas song or film theme. Instrumental only, no vocals, no singing, no speech, no choir. Gentle and soft for children aged 3 to 7, warm plush-toy storybook feel. No drum kit, no sharp hits, no cymbals, no heavy bass, nothing sudden or startling. Steady consistent texture from start to end with no intro and no ending, designed as a seamless background loop with room for sound effects on top.",
+      "request_ms": 150000,
+      "loop_seconds_range": [
+        90.0,
+        140.0,
+        120.0
+      ],
+      "file": "music_christmas_game.caf",
+      "bundle_dir": "AnimalPairs/Resources/Music",
+      "status": "planned",
+      "generations": 0,
+      "estimated_credits": 2062,
+      "estimate_note": "From the 1.0.1 Christmas loops: 1,320 credits reported for each 96 s request (about 13.75 credits per second). Not generated until the user approves the prompt, duration and cost."
+    },
+    {
+      "name": "music_christmas_trophy",
+      "batch": "batch_1_0_1_christmas_music_2",
+      "kind": "music",
+      "event": "Christmas look: results, after the trophy jingle (warm, celebratory)",
+      "bpm_hint": 92,
+      "prompt": "Warm, gently celebratory instrumental winter tune for a children's 'well done' screen: a glowing celesta and glockenspiel melody over soft brass-like warm horns played very softly, rich legato strings, a soft harp arpeggio and a few soft sleigh bells. Proud, cozy, happy fireside mood, major key, about 92 BPM in 4/4. Original melody written for this game, not based on any existing carol, hymn, Christmas song or film theme. Instrumental only, no vocals, no singing, no speech, no choir. Gentle and soft for children aged 3 to 7, warm plush-toy storybook feel. No drum kit, no sharp hits, no cymbals, no heavy bass, nothing sudden or startling. Steady consistent texture from start to end with no intro and no ending, designed as a seamless background loop with room for sound effects on top.",
+      "request_ms": 60000,
+      "loop_seconds_range": [
+        30.0,
+        45.0,
+        40.0
+      ],
+      "file": "music_christmas_trophy.caf",
+      "bundle_dir": "AnimalPairs/Resources/Music",
+      "status": "planned",
+      "generations": 0,
+      "estimated_credits": 825,
+      "estimate_note": "From the 1.0.1 Christmas loops: 1,320 credits reported for each 96 s request (about 13.75 credits per second). Not generated until the user approves the prompt, duration and cost."
     }
   ],
   "voice": {
