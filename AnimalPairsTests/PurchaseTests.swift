@@ -35,6 +35,9 @@ final class PurchaseTests: XCTestCase {
         productID = try XCTUnwrap(products.first?["productID"] as? String)
         XCTAssertEqual(productID, AppConfiguration.current.fullUnlockProductID,
                        "Products.storekit and AP_FULL_UNLOCK_PRODUCT_ID must name the same product")
+        // A StoreKit call that never answers fails this test after a minute
+        // or two instead of holding the whole run for the 10-minute default.
+        executionTimeAllowance = 120
         session.resetToDefaultState()
         session.disableDialogs = true
         session.clearTransactions()
@@ -59,6 +62,18 @@ final class PurchaseTests: XCTestCase {
         #endif
         await manager.loadProduct()
         return manager
+    }
+
+    /// Polls `condition` every 50 ms; fails the test if it is still false
+    /// after `timeout` seconds.
+    private func waitUntil(_ what: String, timeout: TimeInterval = 10,
+                           file: StaticString = #filePath, line: UInt = #line,
+                           _ condition: () -> Bool) async throws {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() && Date() < deadline {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTAssertTrue(condition(), what, file: file, line: line)
     }
 
     private func buy(_ manager: PurchaseManager) async throws {
@@ -165,10 +180,19 @@ final class PurchaseTests: XCTestCase {
 
     func testRefundRevokesAccess() async throws {
         let manager = await makeManager()
+        // As in the app: listening for StoreKit updates from launch.
+        manager.start()
         try await buy(manager)
         assertEverythingUnlocked(manager)
         let transaction = try XCTUnwrap(session.allTransactions().first { $0.productIdentifier == productID })
         try session.refundTransaction(identifier: transaction.identifier)
+        // StoreKit applies the refund asynchronously and reports it through
+        // Transaction.updates; a read straight after refundTransaction can
+        // still show the purchase. The app locks when the update arrives.
+        try await waitUntil("the refund reaches the app within 10 s") { manager.verifiedLevel == .starter }
+        assertFreeTier(manager)
+        XCTAssertTrue(manager.wasRefunded, "Parents explains why the game is locked again")
+        // Re-reading later (returning to the app) keeps it locked.
         await manager.refreshEntitlements()
         assertFreeTier(manager)
         XCTAssertTrue(manager.wasRefunded, "Parents explains why the game is locked again")

@@ -246,7 +246,7 @@ final class AppFlowTests: XCTestCase {
 
     func testFreePlayersCanPlayClassicSixAndTwelveButNothingElse() throws {
         let model = AppTestSupport.makeModel()
-        guard !model.purchases.isUnlocked else { throw XCTSkip("simulator already holds Full Game Unlock") }
+        XCTAssertFalse(model.purchases.isUnlocked, "tests start on the free tier (isolated purchase cache)")
         // Free and unlimited: Classic with 6 or 12 cards, as many times as
         // a child likes, with no purchase step in between.
         for _ in 0..<3 {
@@ -493,7 +493,7 @@ final class AppFlowTests: XCTestCase {
     func testCategoriesOnTheFreeTier() throws {
         // In season, so the Christmas set is on offer.
         let model = AppTestSupport.makeModel(now: { AppTestSupport.inSeason })
-        guard !model.purchases.isUnlocked else { throw XCTSkip("simulator already holds Full Game Unlock") }
+        XCTAssertFalse(model.purchases.isUnlocked, "tests start on the free tier (isolated purchase cache)")
         for category in [ArtworkCategory.animals, .christmas, .music] {
             for size in [BoardSize.six, .twelve] {
                 XCTAssertNoThrow(try model.startNewGame(GameConfiguration(mode: .classic, boardSize: size, category: category)))

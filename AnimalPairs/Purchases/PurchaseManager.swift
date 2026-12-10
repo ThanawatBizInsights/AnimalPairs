@@ -34,6 +34,14 @@ struct EntitlementCacheStore {
     }
 }
 
+/// Cancels the `Transaction.updates` loop when its manager is released, so a
+/// manager that is gone (tests create many) leaves no listener running.
+private final class ListenerHandle {
+    let task: Task<Void, Never>
+    init(_ task: Task<Void, Never>) { self.task = task }
+    deinit { task.cancel() }
+}
+
 /// StoreKit 2 handling for "Full Game Unlock": one non-consumable in-app
 /// purchase, bought once, never expires (product ID from `AppConfiguration`,
 /// i.e. the build setting `AP_FULL_UNLOCK_PRODUCT_ID`). What it unlocks is
@@ -88,7 +96,13 @@ final class PurchaseManager {
     @ObservationIgnored private let lookupProduct: ProductLookup
     /// The running lookup, shared by every caller (launch, Try again, Buy).
     @ObservationIgnored private var productLoadTask: Task<Void, Never>?
-    @ObservationIgnored private var updatesTask: Task<Void, Never>?
+    /// The `Transaction.updates` loop; ends when this manager goes away.
+    @ObservationIgnored private var updatesListener: ListenerHandle?
+    /// Unlock transactions StoreKit has reported as refunded or revoked while
+    /// the app runs. A revocation is final (buying again creates a new
+    /// transaction), so a read of `currentEntitlements` that has not caught up
+    /// with the refund yet can never unlock that transaction again.
+    @ObservationIgnored private var revokedTransactionIDs: Set<UInt64> = []
     /// Called on the main actor whenever the level the game uses changes
     /// (StoreKit confirming or removing the purchase, Restore, a refund).
     @ObservationIgnored var onAccessLevelChange: ((AccessLevel) -> Void)?
@@ -129,13 +143,14 @@ final class PurchaseManager {
     var isUnlocked: Bool { accessLevel == .fullGame }
 
     func start() {
-        guard updatesTask == nil else { return }
+        guard updatesListener == nil else { return }
         let productID = productID
-        updatesTask = Task.detached(priority: .background) { [weak self] in
+        updatesListener = ListenerHandle(Task.detached(priority: .background) { [weak self] in
             for await update in StoreKit.Transaction.updates {
-                await self?.handle(update: update, productID: productID)
+                guard let self else { return }
+                await self.handle(update: update, productID: productID)
             }
-        }
+        })
         Task {
             await refreshEntitlements()
             await loadProduct()
@@ -178,9 +193,9 @@ final class PurchaseManager {
         for await result in StoreKit.Transaction.currentEntitlements {
             switch result {
             case .verified(let transaction) where Self.isUnlock(transaction, productID: productID):
-                evidence.append(transaction.revocationDate == nil
-                                ? .verifiedActive(transactionID: transaction.id)
-                                : .verifiedRevoked(transactionID: transaction.id))
+                evidence.append(isRevoked(transaction)
+                                ? .verifiedRevoked(transactionID: transaction.id)
+                                : .verifiedActive(transactionID: transaction.id))
             case .unverified(let transaction, _) where transaction.productID == productID:
                 evidence.append(.unverified)
             default:
@@ -196,7 +211,14 @@ final class PurchaseManager {
     private func latestTransactionWasRefunded() async -> Bool {
         guard case .verified(let transaction)? = await StoreKit.Transaction.latest(for: productID),
               Self.isUnlock(transaction, productID: productID) else { return false }
-        return transaction.revocationDate != nil
+        return isRevoked(transaction)
+    }
+
+    /// Refunded or revoked, as the transaction says or as StoreKit already
+    /// reported through `updates`. Remembers what it sees.
+    private func isRevoked(_ transaction: StoreKit.Transaction) -> Bool {
+        if transaction.revocationDate != nil { revokedTransactionIDs.insert(transaction.id) }
+        return revokedTransactionIDs.contains(transaction.id)
     }
 
     /// Runs a purchase through SwiftUI's `PurchaseAction` so StoreKit can
@@ -315,7 +337,7 @@ final class PurchaseManager {
     /// Called when the app becomes active again, e.g. after a code was
     /// redeemed, a purchase approved or a refund granted outside the app.
     func appBecameActive() {
-        guard updatesTask != nil, !flowState.isBusy else { return }
+        guard updatesListener != nil, !flowState.isBusy else { return }
         Task { await refreshEntitlements() }
     }
 
@@ -332,6 +354,9 @@ final class PurchaseManager {
     /// can deliver them again once they verify.
     private func handle(update: VerificationResult<StoreKit.Transaction>, productID: String) async {
         guard case .verified(let transaction) = update, Self.isUnlock(transaction, productID: productID) else { return }
+        // A refund or revocation is final. Note it before re-reading, so the
+        // re-read cannot keep the unlock if it has not caught up yet.
+        if transaction.revocationDate != nil { revokedTransactionIDs.insert(transaction.id) }
         // Re-read everything rather than trusting this one transaction: an
         // update may be a refund of an earlier purchase.
         await refreshEntitlements()

@@ -31,7 +31,8 @@ final class AudioSessionTests: XCTestCase {
                              history: SwiftDataCompletionStore.inMemory(),
                              snapshots: RoundSnapshotStore(directory: AppTestSupport.temporaryDirectory()),
                              playsOpeningVideo: false,
-                             audioSession: recordingSession(recorder))
+                             audioSession: recordingSession(recorder),
+                             purchases: AppTestSupport.freeTierPurchases())
         model.start()                       // launch
         model.scenePhaseChanged(.active)    // first .active: coalesced with the launch request
         for _ in 0..<50 where model.audio.session.state != .active {

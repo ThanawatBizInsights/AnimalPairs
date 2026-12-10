@@ -1,6 +1,29 @@
 import SwiftUI
 
+/// Starts the game, or an empty window when XCTest hosts the app for unit
+/// tests. The tests build their own models; the app's own model would
+/// otherwise run alongside them (StoreKit listener and price lookup, audio
+/// session, opening video) and share their process, its StoreKit test
+/// session, audio session and UserDefaults. Only XCTest sets
+/// `XCTestConfigurationFilePath`, so an installed app always runs the game.
 @main
+enum AppLauncher {
+    static func main() {
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+            UnitTestHost.main()
+        } else {
+            AnimalPairsApp.main()
+        }
+    }
+}
+
+/// The window shown while unit tests run (nothing starts).
+struct UnitTestHost: App {
+    var body: some Scene {
+        WindowGroup { Color.clear }
+    }
+}
+
 struct AnimalPairsApp: App {
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var scenePhase

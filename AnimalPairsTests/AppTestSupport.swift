@@ -33,8 +33,23 @@ enum AppTestSupport {
                  snapshots: RoundSnapshotStore(directory: snapshotDirectory ?? temporaryDirectory()),
                  playsOpeningVideo: playsOpeningVideo,
                  audioSession: activeSession(),
-                 purchases: purchases,
+                 purchases: purchases ?? freeTierPurchases(),
                  now: now)
+    }
+
+    /// A purchase manager for tests that are not about purchases: its own
+    /// empty entitlement cache (never the simulator's UserDefaults.standard,
+    /// which a purchase in another test or the app could have filled) and no
+    /// App Store price lookup. It still reads StoreKit's verified
+    /// entitlements, as the app does.
+    static func freeTierPurchases() -> PurchaseManager {
+        let manager = PurchaseManager(productID: AppConfiguration.defaultFullUnlockProductID,
+                                      cacheStore: EntitlementCacheStore(defaults: isolatedDefaults()),
+                                      lookupProduct: { _ in nil })
+        #if DEBUG
+        if manager.debugMockUnlocked { manager.debugMockUnlocked = false }
+        #endif
+        return manager
     }
 
     /// A fixed date outside the Christmas season (15 June 2027, noon in
