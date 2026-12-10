@@ -1,6 +1,7 @@
 import AnimalPairsCore
 import StoreKit
 import StoreKitTest
+import UIKit
 import XCTest
 @testable import AnimalPairs
 
@@ -40,6 +41,7 @@ final class PurchaseTests: XCTestCase {
         // A StoreKit call that never answers fails this test after a minute
         // or two instead of holding the whole run for the 10-minute default.
         executionTimeAllowance = 120
+        Self.testsRunInProcess += 1
         // A StoreKit call an earlier test gave up on must finish before this
         // test clears StoreKit, or its result could land in this test.
         await settleAbandonedCalls()
@@ -118,7 +120,8 @@ final class PurchaseTests: XCTestCase {
             work?.cancel()
             Self.abandonedCalls.append(AbandonedCall(label: "\(name): \(what)", finished: done))
             if recordTimeout {
-                XCTFail("StoreKit step did not finish within \(Int(seconds)) s: \(what)", file: file, line: line)
+                XCTFail("StoreKit step did not finish within \(Int(seconds)) s: \(what). \(Self.hostState())",
+                        file: file, line: line)
             }
             throw StepTimedOut()
         }
@@ -148,6 +151,54 @@ final class PurchaseTests: XCTestCase {
         Self.abandonedCalls.removeAll { $0.finished.value }
     }
 
+    /// The test app's foreground-active window scene, waited for at most
+    /// 30 s; fails naming the app and scene states if there is none.
+    private func waitForForegroundScene(file: StaticString = #filePath, line: UInt = #line) async throws -> UIWindowScene {
+        func activeScene() -> UIWindowScene? {
+            UIApplication.shared.connectedScenes
+                .first { $0.activationState == .foregroundActive } as? UIWindowScene
+        }
+        if let scene = activeScene() { return scene }
+        let appeared = await StoreKitState.waitUntil(within: 30) { activeScene() != nil }
+        guard appeared, let scene = activeScene() else {
+            XCTFail("The test app has no foreground-active scene after 30 s, and StoreKit purchases need one: \(Self.hostState())",
+                    file: file, line: line)
+            throw StoreKitPreconditionNotMet()
+        }
+        print("PurchaseTests: the test app became foreground-active only after waiting: \(Self.hostState())")
+        return scene
+    }
+
+    /// The test app's state for failure messages: application state, every
+    /// connected scene's activation state and window count, the process and
+    /// how many tests it has run (a new process means XCTest relaunched it).
+    static func hostState() -> String {
+        let app = UIApplication.shared
+        let appState: String
+        switch app.applicationState {
+        case .active: appState = "active"
+        case .inactive: appState = "inactive"
+        case .background: appState = "background"
+        @unknown default: appState = "unknown"
+        }
+        let scenes = app.connectedScenes.map { scene -> String in
+            let state: String
+            switch scene.activationState {
+            case .foregroundActive: state = "foregroundActive"
+            case .foregroundInactive: state = "foregroundInactive"
+            case .background: state = "background"
+            case .unattached: state = "unattached"
+            @unknown default: state = "unknown"
+            }
+            return "\(state) (\((scene as? UIWindowScene)?.windows.count ?? 0) windows)"
+        }
+        return "app \(appState); scenes [\(scenes.joined(separator: ", "))]; "
+            + "process \(ProcessInfo.processInfo.processIdentifier), test \(testsRunInProcess) in it"
+    }
+
+    /// Counts PurchaseTests set-ups in this process (see `hostState`).
+    private static var testsRunInProcess = 0
+
     /// After a purchase made outside the app's flow (`session.buyProduct`),
     /// waits at most 10 s for StoreKit itself to list it in
     /// `currentEntitlements`, so what follows is not racing StoreKit.
@@ -156,7 +207,15 @@ final class PurchaseTests: XCTestCase {
             await StoreKitState.waitUntil(within: 10) { await StoreKitState.ownsUnlock(self.productID) }
         }
         guard listed else {
-            XCTFail("StoreKit did not list the purchase in its current entitlements within 10 s", file: file, line: line)
+            let latest = await StoreKit.Transaction.latest(for: productID)
+            let newest: String
+            switch latest {
+            case .verified(let t)?: newest = "verified, revoked: \(t.revocationDate != nil)"
+            case .unverified?: newest = "unverified"
+            case nil: newest = "none"
+            }
+            XCTFail("StoreKit did not list the purchase in its current entitlements within 10 s "
+                    + "(newest transaction for the product: \(newest)). \(Self.hostState())", file: file, line: line)
             throw StoreKitPreconditionNotMet()
         }
     }
@@ -183,7 +242,19 @@ final class PurchaseTests: XCTestCase {
 
     private func buy(_ manager: PurchaseManager, file: StaticString = #filePath, line: UInt = #line) async throws {
         let product = try XCTUnwrap(manager.product, file: file, line: line)
-        let result = try await step("the purchase", file: file, line: line) { try await product.purchase() }
+        // StoreKit handles a purchase for an app in the foreground. On Xcode
+        // Cloud, product.purchase() never returned in the test app's first
+        // process (even with a simulated purchase error) and always returned
+        // after XCTest relaunched it. Check the precondition first, so a test
+        // app that is not foreground-active fails here, saying so.
+        let scene = try await waitForForegroundScene(file: file, line: line)
+        // Like the app's PurchaseAction: confirm in the scene that asked.
+        let result = try await step("the purchase", file: file, line: line) { () async throws -> Product.PurchaseResult in
+            if #available(iOS 18.0, *) {
+                return try await product.purchase(confirmIn: scene)
+            }
+            return try await product.purchase()
+        }
         try await step("handling the purchase result", file: file, line: line) { await manager.handle(result: result) }
     }
 
@@ -404,7 +475,7 @@ final class PurchaseTests: XCTestCase {
 
     func testOfflineLaunchKeepsAVerifiedUnlockUntilStoreKitAnswers() async throws {
         let manager = try await makeManager()
-        await manager.handle(result: try await XCTUnwrap(manager.product).purchase())
+        try await buy(manager)
         XCTAssertEqual(manager.verifiedLevel, .fullGame)
         // Before (or without) a StoreKit answer, only a previously verified unlock is honoured.
         let offline = PurchaseManager(productID: productID, cacheStore: EntitlementCacheStore(defaults: defaults))
@@ -425,7 +496,7 @@ final class PurchaseTests: XCTestCase {
 
     func testRestoreAfterReinstallFindsThePurchase() async throws {
         try await session.buyProduct(identifier: productID)
-        try await waitUntilStoreKitListsThePurchase()
+        // Restore (AppStore.sync) is what brings the purchase in: no wait on currentEntitlements here.
         // A reinstall: no local cache at all.
         let manager = PurchaseManager(productID: productID,
                                       cacheStore: EntitlementCacheStore(defaults: AppTestSupport.isolatedDefaults()))
@@ -454,7 +525,7 @@ final class PurchaseTests: XCTestCase {
 
     func testRestoreTappedTwiceRunsOnce() async throws {
         try await session.buyProduct(identifier: productID)
-        try await waitUntilStoreKitListsThePurchase()
+        // Restore (AppStore.sync) is what brings the purchase in: no wait on currentEntitlements here.
         let manager = PurchaseManager(productID: productID,
                                       cacheStore: EntitlementCacheStore(defaults: AppTestSupport.isolatedDefaults()))
         try await step("two Restore taps (AppStore.sync)") {
@@ -512,7 +583,7 @@ final class PurchaseTests: XCTestCase {
 
     func testPriceArrivingDuringRestoreKeepsTheRestoredPurchase() async throws {
         try await session.buyProduct(identifier: productID)
-        try await waitUntilStoreKitListsThePurchase()
+        // Restore (AppStore.sync) is what brings the purchase in: no wait on currentEntitlements here.
         let gate = LookupGate()
         let manager = makeSlowManager(gate: gate, defaults: AppTestSupport.isolatedDefaults())
         let load = await startLookup(manager)
@@ -562,7 +633,7 @@ final class PurchaseTests: XCTestCase {
 
     func testFailedLookupDuringRestoreKeepsTheRestoreOutcome() async throws {
         try await session.buyProduct(identifier: productID)
-        try await waitUntilStoreKitListsThePurchase()
+        // Restore (AppStore.sync) is what brings the purchase in: no wait on currentEntitlements here.
         let gate = LookupGate()
         let manager = makeSlowManager(gate: gate, failure: URLError(.notConnectedToInternet),
                                       defaults: AppTestSupport.isolatedDefaults())
