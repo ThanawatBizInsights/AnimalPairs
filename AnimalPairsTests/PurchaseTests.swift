@@ -199,12 +199,19 @@ final class PurchaseTests: XCTestCase {
             await StoreKitState.waitUntil(within: 10) { await StoreKitState.ownsUnlock(self.productID) }
         }
         guard listed else {
-            let latest = await StoreKit.Transaction.latest(for: productID)
+            // Only to explain the failure, so bounded too: if StoreKit does not
+            // answer, the original failure is still reported.
             let newest: String
-            switch latest {
-            case .verified(let t)?: newest = "verified, revoked: \(t.revocationDate != nil)"
-            case .unverified?: newest = "unverified"
-            case nil: newest = "none"
+            do {
+                newest = try await step("describing StoreKit's newest transaction", within: 5) { () async -> String in
+                    switch await StoreKit.Transaction.latest(for: self.productID) {
+                    case .verified(let t)?: return "verified, revoked: \(t.revocationDate != nil)"
+                    case .unverified?: return "unverified"
+                    case nil: return "none"
+                    }
+                }
+            } catch {
+                newest = "unknown, StoreKit did not answer within 5 s"
             }
             throw StoreKitPreconditionNotMet(description:
                 "StoreKit did not list the purchase in its current entitlements within 10 s "
@@ -396,7 +403,9 @@ final class PurchaseTests: XCTestCase {
         }
         XCTAssertNotEqual(manager.verifiedLevel, .fullGame)
         assertFreeTier(manager)
-        let owned = await StoreKitState.ownsUnlock(productID)
+        let owned = try await step("reading StoreKit's current entitlements") {
+            await StoreKitState.ownsUnlock(self.productID)
+        }
         XCTAssertFalse(owned, "nothing was bought")
     }
 
