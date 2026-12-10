@@ -33,15 +33,14 @@ No history was rewritten; no tag, branch or build of 1.0 was touched.
   `com.littlesnowyowl.animalpairs.fullgame`, purchase/restore code, privacy
   manifest, links, the free/paid rules, `ci_scripts/`.
 
-### Why it was not pushed
+### Where it is
 
-Xcode Cloud's start conditions live in App Store Connect, not in the repo
-(there are no `.github` workflows; `ci_scripts/` only run inside a build), so
-I cannot see from here whether a push of a new branch starts a build. It is
-delivered as a **git bundle** instead (see §7). If you confirm that your
-workflow's start condition is limited to `claude/animal-pairs-ipad-game-w6w7n5`
-(Branch Changes → that branch only, not "Any branch"), a push of
-`christmas-1.0.1` would be safe and I can do it on request.
+Pushed on 10 Dec 2026, at your request, to its own GitHub branch
+**`christmas-1.0.1`** (github.com/ThanawatBizInsights/AnimalPairs). The approved
+release branch `claude/animal-pairs-ipad-game-w6w7n5` is still at `3644c0e`; nothing
+was merged into it. Xcode Cloud's start conditions live in App Store Connect, so
+check there that no workflow builds "Any branch" before you rely on a push never
+starting a build. Nothing was archived, uploaded or submitted.
 
 ## 3. What changed
 
@@ -227,6 +226,18 @@ and Violin.zip did); the fixes above are based on the code.
 * StoreKit.
 
 ## 7. Get it onto your Mac
+
+**From GitHub (simplest):**
+
+```sh
+cd ~/path/to/AnimalPairs                  # your existing clone
+git fetch origin christmas-1.0.1
+git checkout christmas-1.0.1              # or: git checkout -b christmas-1.0.1 origin/christmas-1.0.1
+git pull --ff-only origin christmas-1.0.1 # if you already have the branch from the bundles
+open AnimalPairs.xcodeproj
+```
+
+**From the bundle files (no network needed):**
 The bundle file `animal-pairs-christmas-1.0.1.bundle` is sent with this
 handoff. It holds only the new commit(s) on top of `3644c0e`.
 
