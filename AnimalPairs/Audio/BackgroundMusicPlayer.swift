@@ -128,6 +128,14 @@ final class BackgroundMusicPlayer {
         update(fade: Self.fadeOut)
     }
 
+    /// A new screen and a new look at the same moment (a seasonal change
+    /// held back during a round and applied on the way out): one transition,
+    /// never two tracks in a row.
+    func setScene(_ newScene: MusicScene, theme newTheme: AppTheme) {
+        theme = newTheme
+        setScene(newScene)
+    }
+
     /// Dips the music while an animal clip plays (`seconds` long), then restores it.
     func duck(for seconds: TimeInterval) {
         guard let track = currentTrack, let player = players[track], player.isPlaying else { return }

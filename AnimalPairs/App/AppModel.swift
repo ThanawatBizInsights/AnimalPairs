@@ -20,12 +20,24 @@ enum Route: Equatable {
 final class AppModel {
     private(set) var route: Route = .home {
         didSet {
+            // A seasonal change held back during a round shows on the way out.
+            let themeChanged = applyThemeIfAllowed(updatesMusic: false)
             // One background track per screen; the same screen again (e.g. a
             // restarted round) keeps the music playing without a new player.
             let scene = Self.musicScene(for: route)
-            if scene != Self.musicScene(for: oldValue) { audio.music.setScene(scene) }
+            if scene != Self.musicScene(for: oldValue) || themeChanged {
+                audio.music.setScene(scene, theme: theme)
+            }
         }
     }
+    /// The look on screen (see `refreshTheme`).
+    private(set) var theme: AppTheme = .classic
+    /// The device clock (a fixed date in tests).
+    @ObservationIgnored let now: () -> Date
+    /// The yearly Christmas window used by Automatic.
+    let season: ChristmasSeason
+    @ObservationIgnored private var seasonTask: Task<Void, Never>?
+    @ObservationIgnored private var clockObservers: [NSObjectProtocol] = []
     @ObservationIgnored private var musicObservers: [NSObjectProtocol] = []
     let settings: SettingsStore
     let localizer: Localizer
@@ -58,10 +70,16 @@ final class AppModel {
          contentBundle: Bundle = .main,
          playsOpeningVideo: Bool = true,
          audioSession: AudioSessionController? = nil,
-         purchases: PurchaseManager? = nil) {
+         purchases: PurchaseManager? = nil,
+         now: @escaping () -> Date = { Date() },
+         season: ChristmasSeason = .standard) {
         let settings = settings ?? SettingsStore()
         self.settings = settings
         self.configuration = configuration
+        self.now = now
+        self.season = season
+        theme = ThemeResolver.theme(preference: settings.themePreference, date: now(), season: season,
+                                    christmasAvailable: configuration.christmasLookAvailable)
         // The opening video plays once per launch (never when returning from a
         // board); without the file, the app goes straight on.
         // Every launch (first launch included) then goes straight to Home.
@@ -75,7 +93,7 @@ final class AppModel {
         audio = AudioManager(isEnabled: settings.soundEnabled, voiceEnabled: settings.voiceEnabled,
                              musicEnabled: settings.musicEnabled, sessionController: audioSession)
         audio.isMuted = settings.allSoundMuted
-        audio.music.setTheme(configuration.christmasLookAvailable ? settings.theme : .classic)
+        audio.music.setTheme(theme)
 
         if let history {
             self.history = history
@@ -112,6 +130,7 @@ final class AppModel {
         if musicObservers.isEmpty { musicObservers = audio.music.observeAudioSession() }
         audio.music.setScene(Self.musicScene(for: route))
         audio.start()            // the one launch-time session activation (off the main thread)
+        watchTheClock()
     }
 
     /// Background music for each screen (`MusicPolicy` picks the track).
@@ -127,25 +146,104 @@ final class AppModel {
 
     // MARK: Settings
 
-    /// The look on screen. Switching it changes backgrounds, Home (layout,
-    /// wordmark, Santa friends) and the menu and game music; cards, matching
-    /// rules, purchases and progress are untouched. With `AP_CHRISTMAS_LOOK = NO`
-    /// it is always the everyday look, whatever was saved.
-    var theme: AppTheme { isChristmasLookAvailable ? settings.theme : .classic }
+    // Look (Normal or Christmas)
+    //
+    // * Automatic (the default): Christmas from 1 December to 6 January,
+    //   Bangkok time (`ChristmasSeason.standard`), Normal the rest of the
+    //   year. Worked out on the device from its clock; nothing is downloaded.
+    // * Home's snowflake or Parents › Look picks Normal or Christmas by hand;
+    //   that choice is saved and wins over the season until Automatic is
+    //   chosen again in Parents › Look.
+    // * A change of season is held back while a round or its trophy is on
+    //   screen and shows at the next screen, so a game is never disturbed.
+    //   A change made by hand shows at once.
+    // * `AP_CHRISTMAS_LOOK = NO` builds always show Normal and hide the choice.
+
+    /// What the family chose (Automatic unless they picked a look).
+    var themePreference: ThemePreference { settings.themePreference }
 
     /// The build offers the Christmas look (`AP_CHRISTMAS_LOOK`).
     var isChristmasLookAvailable: Bool { configuration.christmasLookAvailable }
 
+    /// The look Automatic would show today.
+    var seasonalTheme: AppTheme {
+        ThemeResolver.theme(preference: .automatic, date: now(), season: season,
+                            christmasAvailable: isChristmasLookAvailable)
+    }
+
+    /// The look the preference asks for right now.
+    private var resolvedTheme: AppTheme {
+        ThemeResolver.theme(preference: settings.themePreference, date: now(), season: season,
+                            christmasAvailable: isChristmasLookAvailable)
+    }
+
+    func setThemePreference(_ preference: ThemePreference) {
+        guard isChristmasLookAvailable, preference != settings.themePreference else { return }
+        settings.themePreference = preference
+        applyTheme(resolvedTheme)            // by hand: at once, even mid-round
+        scheduleSeasonChange()
+    }
+
+    /// Picks a look by hand (saved until Automatic is chosen again).
     func setTheme(_ newTheme: AppTheme) {
-        guard isChristmasLookAvailable, newTheme != settings.theme else { return }
-        settings.theme = newTheme
-        audio.music.setTheme(newTheme)
+        setThemePreference(ThemePreference(manual: newTheme))
     }
 
     func toggleChristmasTheme() {
         guard isChristmasLookAvailable else { return }
         audio.play(.buttonTap)
         setTheme(theme == .christmas ? .classic : .christmas)
+    }
+
+    /// Re-checks the season (launch, foreground, midnight, clock change).
+    func refreshTheme() {
+        applyThemeIfAllowed(updatesMusic: true)
+        scheduleSeasonChange()
+    }
+
+    /// Applies the resolved look unless a round or its trophy is on screen.
+    @discardableResult
+    private func applyThemeIfAllowed(updatesMusic: Bool) -> Bool {
+        switch route {
+        case .game, .results: return false
+        default: break
+        }
+        let wanted = resolvedTheme
+        guard wanted != theme else { return false }
+        if updatesMusic { applyTheme(wanted) } else { theme = wanted }
+        return true
+    }
+
+    private func applyTheme(_ newTheme: AppTheme) {
+        guard newTheme != theme else { return }
+        theme = newTheme
+        audio.music.setTheme(newTheme)
+    }
+
+    /// Wakes the app at the next season boundary while it stays open, and
+    /// re-checks after the clock or time zone changes.
+    private func watchTheClock() {
+        if clockObservers.isEmpty {
+            let names: [Notification.Name] = [.NSSystemClockDidChange, .NSSystemTimeZoneDidChange,
+                                              .NSCalendarDayChanged]
+            clockObservers = names.map { name in
+                NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.refreshTheme() }
+                }
+            }
+        }
+        refreshTheme()
+    }
+
+    private func scheduleSeasonChange() {
+        seasonTask?.cancel()
+        guard isChristmasLookAvailable, settings.themePreference == .automatic else { return }
+        let wait = season.nextChange(after: now()).timeIntervalSince(now()) + 1
+        seasonTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(wait, 1)))
+            guard !Task.isCancelled else { return }
+            self?.refreshTheme()
+        }
     }
 
     /// The saved "Sound effects" setting (persisted by SettingsStore).
@@ -387,6 +485,7 @@ final class AppModel {
             if let session, !session.state.isCompleted { persist(session.controller.normalizedState()) }
         case .active:
             if route == .home { refreshResumableRound() }
+            refreshTheme()                 // the season may have turned while away
             // Codes redeemed or purchases approved outside the app.
             purchases.appBecameActive()
             audio.appDidBecomeActive()

@@ -2377,13 +2377,79 @@
         }
       }
     },
+    "parents.theme": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Look"
+          }
+        }
+      }
+    },
+    "parents.theme.automatic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic"
+          }
+        }
+      }
+    },
+    "parents.theme.christmas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Christmas"
+          }
+        }
+      }
+    },
     "parents.theme.detail": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Snowy backgrounds, the friends in Santa costumes on the home screen and Christmas music. Switch it off any time; the choice is remembered."
+            "value": "Automatic shows the Christmas look from 1 December to 6 January and the Normal look the rest of the year. Cards, rules, progress and purchases are the same in both."
+          }
+        }
+      }
+    },
+    "parents.theme.manual.christmas": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Christmas look stays on all year. Choose Automatic to follow the season again."
+          }
+        }
+      }
+    },
+    "parents.theme.manual.normal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Normal look stays on all year. Choose Automatic to follow the season again."
+          }
+        }
+      }
+    },
+    "parents.theme.normal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
           }
         }
       }
@@ -2944,7 +3010,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Switches between the snowy Christmas look and the everyday look."
+            "value": "Switches between the Christmas look and the Normal look. Grown-ups can choose Automatic again in the Parents area."
           }
         }
       }

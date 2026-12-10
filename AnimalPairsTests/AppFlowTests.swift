@@ -355,15 +355,77 @@ final class AppFlowTests: XCTestCase {
 
     // MARK: 1.0.1 Christmas look and picture categories
 
-    func testChristmasLookIsRememberedBetweenLaunchesAndCanBeSwitchedOff() {
+    func testAutomaticShowsChristmasOnlyInTheSeason() {
         let defaults = AppTestSupport.isolatedDefaults()
-        let model = AppTestSupport.makeModel(defaults: defaults)
-        XCTAssertEqual(model.theme, .classic, "the everyday look is the default; nothing switches on by date")
-        model.setTheme(.christmas)
-        XCTAssertEqual(AppTestSupport.makeModel(defaults: defaults).theme, .christmas, "remembered after a relaunch")
-        model.toggleChristmasTheme()
+        let summer = AppTestSupport.makeModel(defaults: defaults)
+        XCTAssertEqual(summer.themePreference, .automatic, "every install starts on Automatic")
+        XCTAssertEqual(summer.theme, .classic, "Normal outside 1 December – 6 January")
+        XCTAssertEqual(summer.audio.music.theme, .classic)
+        let december = AppTestSupport.makeModel(defaults: defaults, now: { AppTestSupport.inSeason })
+        XCTAssertEqual(december.theme, .christmas, "Christmas in season, with no choice made")
+        XCTAssertEqual(december.audio.music.theme, .christmas, "and its music")
+        let newYear = AppTestSupport.makeModel(defaults: defaults, now: { AppTestSupport.bangkok(2027, 1, 6, 23, 59) })
+        XCTAssertEqual(newYear.theme, .christmas, "still Christmas on 6 January")
+        let after = AppTestSupport.makeModel(defaults: defaults, now: { AppTestSupport.bangkok(2027, 1, 7) })
+        XCTAssertEqual(after.theme, .classic, "Normal again from 7 January, Bangkok time")
+    }
+
+    func testAChoiceMadeByHandStaysUntilAutomaticIsChosenAgain() {
+        let defaults = AppTestSupport.isolatedDefaults()
+        let december = { AppTestSupport.inSeason }
+        let model = AppTestSupport.makeModel(defaults: defaults, now: december)
+        XCTAssertEqual(model.theme, .christmas)
+        model.toggleChristmasTheme()                       // Home's snowflake
         XCTAssertEqual(model.theme, .classic)
-        XCTAssertEqual(AppTestSupport.makeModel(defaults: defaults).theme, .classic)
+        XCTAssertEqual(model.themePreference, .classic, "saved as a choice")
+        let relaunched = AppTestSupport.makeModel(defaults: defaults, now: december)
+        XCTAssertEqual(relaunched.theme, .classic, "remembered after a relaunch, even in season")
+        relaunched.setTheme(.christmas)
+        XCTAssertEqual(AppTestSupport.makeModel(defaults: defaults).theme, .christmas,
+                       "a Christmas choice stays on all year")
+        relaunched.setThemePreference(.automatic)          // Parents › Look › Automatic
+        XCTAssertEqual(relaunched.theme, .christmas, "Automatic in December")
+        XCTAssertEqual(AppTestSupport.makeModel(defaults: defaults).theme, .classic, "Automatic in June")
+    }
+
+    func testOldTestBuildChoiceIsDiscarded() {
+        let defaults = AppTestSupport.isolatedDefaults()
+        defaults.set("christmas", forKey: "settings.theme")   // unreleased 1.0.1 test builds
+        let model = AppTestSupport.makeModel(defaults: defaults)
+        XCTAssertEqual(model.themePreference, .automatic)
+        XCTAssertNil(defaults.string(forKey: "settings.theme"))
+    }
+
+    func testTheSeasonTurnsOnTimeButNeverDuringARound() throws {
+        let clock = TestClock(AppTestSupport.bangkok(2027, 1, 6, 23, 50))
+        let model = AppTestSupport.makeModel(now: clock.now)
+        model.start()
+        XCTAssertEqual(model.theme, .christmas)
+        try model.startNewGame(GameConfiguration(mode: .classic, boardSize: .six))
+        XCTAssertEqual(model.audio.music.wantedTrack, .christmasPlay)
+        clock.date = AppTestSupport.bangkok(2027, 1, 7, 0, 1)
+        model.refreshTheme()                                 // midnight timer or foreground
+        XCTAssertEqual(model.theme, .christmas, "the round keeps its look")
+        XCTAssertEqual(model.audio.music.wantedTrack, .christmasPlay, "and its music")
+        model.goHome()
+        XCTAssertEqual(model.theme, .classic, "the new season shows on the next screen")
+        XCTAssertEqual(model.audio.music.theme, .classic)
+        XCTAssertEqual(model.audio.music.wantedTrack, .playground)
+
+        clock.date = AppTestSupport.bangkok(2027, 12, 1, 0, 0)
+        model.scenePhaseChanged(.active)                     // back from the background
+        XCTAssertEqual(model.theme, .christmas, "next year it comes back by itself")
+    }
+
+    func testChoosingALookByHandMidRoundShowsAtOnce() throws {
+        let model = AppTestSupport.makeModel()
+        model.start()
+        try model.startNewGame(GameConfiguration(mode: .classic, boardSize: .six))
+        let state = model.session?.state
+        model.setTheme(.christmas)
+        XCTAssertEqual(model.theme, .christmas)
+        XCTAssertEqual(model.route, .game, "the round goes on")
+        XCTAssertEqual(model.session?.state, state, "untouched")
     }
 
     func testPlayOpensTheSetupScreenOnlyOnce() {
@@ -381,13 +443,15 @@ final class AppFlowTests: XCTestCase {
     func testTurningTheChristmasLookOffInTheBuildShowsTheEverydayLook() {
         let defaults = AppTestSupport.isolatedDefaults()
         AppTestSupport.makeModel(defaults: defaults).setTheme(.christmas)
-        let offSeason = AppTestSupport.makeModel(defaults: defaults, christmasLookAvailable: false)
-        XCTAssertFalse(offSeason.isChristmasLookAvailable)
-        XCTAssertEqual(offSeason.theme, .classic, "a saved Christmas choice is ignored while the option is off")
-        offSeason.toggleChristmasTheme()
-        offSeason.setTheme(.christmas)
-        XCTAssertEqual(offSeason.theme, .classic, "nothing can switch it on")
-        XCTAssertEqual(offSeason.audio.music.theme, .classic, "everyday music")
+        let offBuild = AppTestSupport.makeModel(defaults: defaults, christmasLookAvailable: false,
+                                                now: { AppTestSupport.inSeason })
+        XCTAssertFalse(offBuild.isChristmasLookAvailable)
+        XCTAssertEqual(offBuild.theme, .classic, "a saved choice and the season are both ignored")
+        offBuild.toggleChristmasTheme()
+        offBuild.setTheme(.christmas)
+        offBuild.setThemePreference(.automatic)
+        XCTAssertEqual(offBuild.theme, .classic, "nothing can switch it on")
+        XCTAssertEqual(offBuild.audio.music.theme, .classic, "everyday music")
         XCTAssertEqual(AppTestSupport.makeModel(defaults: defaults).theme, .christmas,
                        "the saved choice comes back when a later build offers the look again")
     }

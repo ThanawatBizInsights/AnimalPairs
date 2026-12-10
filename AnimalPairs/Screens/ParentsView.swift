@@ -216,15 +216,20 @@ struct ParentsView: View {
             Toggle(t["parents.voice"], isOn: Binding(get: { model.settings.voiceEnabled },
                                                        set: { model.setVoiceEnabled($0) }))
                 .frame(minHeight: 44)
-            // The same switch as the snowflake on the home screen. Hidden
-            // when the build turns the Christmas look off (AP_CHRISTMAS_LOOK).
+            // The snowflake on the home screen picks Normal or Christmas by
+            // hand; Automatic (the default) follows the season. Hidden when
+            // the build turns the Christmas look off (AP_CHRISTMAS_LOOK).
             if model.isChristmasLookAvailable {
-                Toggle(isOn: Binding(get: { model.theme == .christmas },
-                                     set: { model.setTheme($0 ? .christmas : .classic) })) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(t["theme.christmas"])
-                        Text(t["parents.theme.detail"]).font(.rounded(.footnote)).foregroundStyle(Palette.brownSoft)
+                VStack(alignment: .leading, spacing: 6) {
+                    Picker(t["parents.theme"], selection: Binding(get: { model.themePreference },
+                                                                 set: { model.setThemePreference($0) })) {
+                        Text(t["parents.theme.automatic"]).tag(ThemePreference.automatic)
+                        Text(t["parents.theme.normal"]).tag(ThemePreference.classic)
+                        Text(t["parents.theme.christmas"]).tag(ThemePreference.christmas)
                     }
+                    .pickerStyle(.menu)
+                    Text(t[themeDetailKey]).font(.rounded(.footnote)).foregroundStyle(Palette.brownSoft)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(minHeight: 44)
             }
@@ -232,6 +237,14 @@ struct ParentsView: View {
             Text(t["parents.settings"])
         } footer: {
             Text(t["parents.settings.footer"])
+        }
+    }
+
+    private var themeDetailKey: String {
+        switch model.themePreference {
+        case .automatic: "parents.theme.detail"
+        case .classic: "parents.theme.manual.normal"
+        case .christmas: "parents.theme.manual.christmas"
         }
     }
 

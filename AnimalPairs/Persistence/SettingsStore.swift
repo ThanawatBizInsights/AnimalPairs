@@ -14,7 +14,10 @@ final class SettingsStore {
         static let mode = "settings.lastMode"
         static let board = "settings.lastBoard"
         static let category = "settings.lastCategory"
-        static let theme = "settings.theme"
+        static let themePreference = "settings.themePreference"
+        /// Retired: unreleased 1.0.1 test builds saved a plain look here.
+        /// Deleted on launch, so every install starts on Automatic.
+        static let retiredTheme = "settings.theme"
         /// Retired: the first-launch Welcome page was removed. Deleted on launch.
         static let retiredWelcome = "settings.hasSeenWelcome"
     }
@@ -39,9 +42,11 @@ final class SettingsStore {
             defaults.set(lastConfiguration.category.rawValue, forKey: Key.category)
         }
     }
-    /// The look of the menus and board. The everyday look until the player
-    /// chooses the Christmas look; the choice is remembered.
-    var theme: AppTheme { didSet { defaults.set(theme.rawValue, forKey: Key.theme) } }
+    /// Automatic (Christmas in season, Normal otherwise), or a look the
+    /// family picked, which stays until they choose Automatic again.
+    var themePreference: ThemePreference {
+        didSet { defaults.set(themePreference.rawValue, forKey: Key.themePreference) }
+    }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -53,7 +58,8 @@ final class SettingsStore {
         let board = BoardSize(rawValue: defaults.integer(forKey: Key.board)) ?? .six
         let category = defaults.string(forKey: Key.category).flatMap(ArtworkCategory.init(rawValue:)) ?? .animals
         lastConfiguration = GameConfiguration(mode: mode, boardSize: board, category: category)
-        theme = defaults.string(forKey: Key.theme).flatMap(AppTheme.init(rawValue:)) ?? .classic
+        themePreference = defaults.string(forKey: Key.themePreference).flatMap(ThemePreference.init(rawValue:)) ?? .automatic
         defaults.removeObject(forKey: Key.retiredWelcome)
+        defaults.removeObject(forKey: Key.retiredTheme)
     }
 }

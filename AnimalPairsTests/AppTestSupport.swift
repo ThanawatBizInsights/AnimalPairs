@@ -23,7 +23,8 @@ enum AppTestSupport {
                           defaults: UserDefaults? = nil,
                           playsOpeningVideo: Bool = false,
                           purchases: PurchaseManager? = nil,
-                          christmasLookAvailable: Bool = true) -> AppModel {
+                          christmasLookAvailable: Bool = true,
+                          now: @escaping () -> Date = { AppTestSupport.outOfSeason }) -> AppModel {
         AppModel(settings: SettingsStore(defaults: defaults ?? isolatedDefaults()),
                  configuration: AppConfiguration(fullUnlockProductID: AppConfiguration.defaultFullUnlockProductID,
                                                  privacyPolicyURL: nil, supportURL: nil,
@@ -32,7 +33,20 @@ enum AppTestSupport {
                  snapshots: RoundSnapshotStore(directory: snapshotDirectory ?? temporaryDirectory()),
                  playsOpeningVideo: playsOpeningVideo,
                  audioSession: activeSession(),
-                 purchases: purchases)
+                 purchases: purchases,
+                 now: now)
+    }
+
+    /// A fixed date outside the Christmas season (15 June 2027, noon in
+    /// Bangkok), so tests see the Normal look whatever day they run.
+    static let outOfSeason = bangkok(2027, 6, 15, 12)
+    /// A fixed date inside the season (10 December 2026, noon in Bangkok).
+    static let inSeason = bangkok(2026, 12, 10, 12)
+
+    static func bangkok(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Bangkok")!
+        return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
     }
 
     /// An audio session controller that activates synchronously, so tests can
@@ -49,4 +63,11 @@ enum AppTestSupport {
                      startedAt: Date(timeIntervalSince1970: Double(i) * 100),
                      completedAt: Date(timeIntervalSince1970: Double(i) * 100 + 50))
     }
+}
+
+/// A clock tests can move forward.
+final class TestClock: @unchecked Sendable {
+    var date: Date
+    init(_ date: Date) { self.date = date }
+    var now: () -> Date { { [unowned self] in self.date } }
 }
