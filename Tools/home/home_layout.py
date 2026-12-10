@@ -240,6 +240,13 @@ def check(spec: dict, aspects: dict[str, float]) -> list[str]:
         # so the envelopes above still bound it.
         if not (0 <= wiggle["share"] <= 1 and wiggle["length"] <= 1.2 and wiggle["wiggles"] <= 4):
             problems.append("christmasWiggle: share must be 0-1, length at most 1.2 s, at most 4 wiggles")
+        # One friend at a time (Wobble.at): every friend takes exactly one
+        # turn per cycle, and each turn ends before the next one starts.
+        order = wiggle.get("order", [])
+        if sorted(order) != sorted(ids):
+            problems.append("christmasWiggle.order must name each friend exactly once")
+        elif wiggle["cycle"] / len(order) < wiggle["length"]:
+            problems.append("christmasWiggle: turns overlap (cycle / friends is shorter than length)")
     phases = sorted(m["phase"] for m in spec["motion"].values())
     if len({round(p, 2) for p in phases}) != len(phases) or len({m["period"] for m in spec["motion"].values()}) < 6:
         problems.append("motion timing is not staggered enough")

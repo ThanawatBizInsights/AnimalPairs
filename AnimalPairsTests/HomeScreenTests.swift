@@ -87,24 +87,40 @@ final class HomeScreenTests: XCTestCase {
     func testChristmasWiggleStaysWithinTheLimitsAndIsStaggered() throws {
         let spec = try spec()
         let wiggle = try XCTUnwrap(spec.christmasWiggle)
+        XCTAssertEqual(Set(wiggle.order), Set(HomeLayoutSpec.characterIDs), "every friend takes a turn")
+        XCTAssertEqual(wiggle.order.count, 10, "each friend once")
+        XCTAssertGreaterThanOrEqual(wiggle.cycle / Double(wiggle.order.count), wiggle.length, "turns never overlap")
         var firstBurst: [String: Double] = [:]
+        var wigglingAt: [Int: Set<String>] = [:]
         for (id, motion) in spec.motion {
             var maxDifference = 0.0
             for step in 0..<1200 {                 // 30 s at 25 steps a second
                 let time = Double(step) * 0.04
-                let w = Wobble.at(time: time, motion: motion, wiggle: wiggle)
+                let w = Wobble.at(time: time, motion: motion, wiggle: wiggle, friend: id)
                 let plain = Wobble.at(time: time, motion: motion)
                 XCTAssertLessThanOrEqual(abs(w.rotation), motion.rotation + 1e-9, "\(id) stays within its rotation limit")
                 XCTAssertEqual(w.rise, plain.rise, accuracy: 1e-9, "\(id): no extra bounce")
                 XCTAssertEqual(w.scale, plain.scale, accuracy: 1e-9, "\(id): no extra growth")
                 let difference = abs(w.rotation - (1 - wiggle.share) * plain.rotation)
                 if difference > 0.2, firstBurst[id] == nil { firstBurst[id] = time }
+                if difference > 1e-9 { wigglingAt[step, default: []].insert(id) }
                 maxDifference = max(maxDifference, difference)
             }
             XCTAssertGreaterThan(maxDifference, 0.2, "\(id) wiggles in the Christmas look")
         }
         XCTAssertEqual(firstBurst.count, 10)
         XCTAssertEqual(Set(firstBurst.values.map { ($0 * 10).rounded() }).count, 10, "the friends never all wiggle together")
+        XCTAssertLessThanOrEqual(wigglingAt.values.map(\.count).max() ?? 0, 1, "one friend wiggles at a time")
+        // The app passes wall-clock time, so the turns must hold at any moment, not just from zero.
+        let now = Date().timeIntervalSinceReferenceDate
+        for step in 0..<3000 {
+            let time = now + Double(step) * 0.037
+            let busy = spec.motion.filter { id, motion in
+                abs(Wobble.at(time: time, motion: motion, wiggle: wiggle, friend: id).rotation
+                    - (1 - wiggle.share) * Wobble.at(time: time, motion: motion).rotation) > 1e-6
+            }
+            XCTAssertLessThanOrEqual(busy.count, 1, "one friend wiggles at a time (t = \(time))")
+        }
         XCTAssertEqual(Wobble.at(time: 12.3, motion: try XCTUnwrap(spec.motion["iris"])),
                        Wobble.at(time: 12.3, motion: try XCTUnwrap(spec.motion["iris"]), wiggle: nil),
                        "the everyday look keeps its plain sway")

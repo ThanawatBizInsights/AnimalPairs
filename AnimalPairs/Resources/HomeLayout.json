@@ -780,10 +780,22 @@
   },
   "christmasBackdropAbout": "The Christmas menu painting is aspect-filled, so the side that does not fit is cropped. 'trailing' keeps the right edge, so the snowy tree is never cut in half on iPad landscape; 'center' crops both sides equally. ChristmasBackdrop (Theme.swift) and Tools/home/home_layout.py both read christmasBackdropAlignment.",
   "christmasWiggle": {
-    "every": 2,
+    "cycle": 12,
     "length": 0.9,
+    "order": [
+      "iris",
+      "clover",
+      "maple",
+      "rusty",
+      "mochi",
+      "pebble",
+      "nori",
+      "momo",
+      "sunny",
+      "sprout"
+    ],
     "share": 0.45,
     "wiggles": 3
   },
-  "christmasWiggleAbout": "Christmas look only: once every 2 of its own sway periods (about every 5-9 s, different for each friend) each animal does 3 quick little wiggles over 0.9 s. The burst uses 45 % of the friend's rotation limit and the slow sway the rest, so the total stays within motion.rotation (2 degrees, Iris 3) and the collision check still holds. Bob and scale are unchanged. Paused when Home is hidden or the app is inactive; still with Reduce Motion."
+  "christmasWiggleAbout": "Christmas look only: the friends take turns, one at a time, in 'order' (picked so each turn hops to another part of the screen). Every 12 s (cycle) each friend does 3 quick little wiggles over 0.9 s, 1.2 s after the friend before, so two bursts never overlap. The burst uses 45 % of the friend's rotation limit and the slow sway the rest, so the total stays within motion.rotation (2 degrees, Iris 3) and the collision check still holds. Bob and scale are unchanged. Paused when Home is hidden or the app is inactive; still with Reduce Motion."
 }

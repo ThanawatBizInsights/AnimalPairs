@@ -12,11 +12,22 @@ struct HomeLayoutSpec: Decodable {
     struct Motion: Decodable { let period, phase, rotation: Double; let bob, scale: CGFloat }
     struct TopBar: Decodable { let height, controlSize, padding: CGFloat }
     struct Pulse: Decodable { let period: Double; let scale: CGFloat }
-    /// A short burst of quick little wiggles once every `every` wobble
-    /// periods (staggered by each friend's own period and phase). `share` is
-    /// the part of the friend's rotation limit the burst may use; the slow
-    /// sway keeps the rest, so the total never exceeds `Motion.rotation`.
-    struct Wiggle: Decodable { let every, length, share: Double; let wiggles: Int }
+    /// A short burst of quick little wiggles, one friend at a time: every
+    /// `cycle` seconds each friend in `order` takes its turn, `cycle / order.count`
+    /// seconds after the one before, so bursts (`length` long) never overlap.
+    /// `share` is the part of the friend's rotation limit the burst may use;
+    /// the slow sway keeps the rest, so the total never exceeds `Motion.rotation`.
+    struct Wiggle: Decodable {
+        let cycle, length, share: Double
+        let wiggles: Int
+        let order: [String]
+
+        /// Seconds into each cycle at which `friend` starts its burst
+        /// (nil = not in `order`, so no burst).
+        func start(for friend: String) -> Double? {
+            order.firstIndex(of: friend).map { cycle * Double($0) / Double(order.count) }
+        }
+    }
     struct Decor: Decodable {
         let kind: String
         let cx, cy, w, h, top, x1, y1, x2, y2, sag, size, drift, bottom, height: CGFloat?
@@ -134,18 +145,19 @@ struct Wobble: Equatable {
 
     static let still = Wobble()
 
-    /// - Parameter wiggle: the Christmas look's playful burst (nil = the
-    ///   everyday slow sway only). The rotation never exceeds `m.rotation`.
+    /// - Parameters:
+    ///   - wiggle: the Christmas look's playful burst (nil = the everyday
+    ///     slow sway only). The rotation never exceeds `m.rotation`.
+    ///   - friend: whose turn in `wiggle.order` this is.
     static func at(time: TimeInterval, motion m: HomeLayoutSpec.Motion,
-                   wiggle w: HomeLayoutSpec.Wiggle? = nil) -> Wobble {
+                   wiggle w: HomeLayoutSpec.Wiggle? = nil, friend: String? = nil) -> Wobble {
         let angle = 2 * Double.pi * (time / m.period + m.phase)
         var sway = sin(angle)
-        if let w, w.every > 0, w.length > 0, w.wiggles > 0 {
+        if let w, w.cycle > 0, w.length > 0, w.wiggles > 0, let friend, let start = w.start(for: friend) {
             let share = min(max(w.share, 0), 1)
-            // Each friend's burst comes round on its own beat (own period and phase).
-            let cycle = w.every * m.period
-            let local = (time + m.phase * cycle).truncatingRemainder(dividingBy: cycle)
-            let t = local < 0 ? local + cycle : local
+            // Friends take turns on one shared cycle, so no two wiggle together.
+            let local = (time - start).truncatingRemainder(dividingBy: w.cycle)
+            let t = local < 0 ? local + w.cycle : local
             var burst = 0.0
             if t < w.length {
                 let u = t / w.length

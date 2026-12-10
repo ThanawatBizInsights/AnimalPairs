@@ -19,9 +19,13 @@ final class PurchaseTests: XCTestCase {
     private var productID = AppConfiguration.defaultFullUnlockProductID
 
     override func setUp() async throws {
-        let url = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Config/Products.storekit")
+        // Config/Products.storekit is copied into the test bundle (the
+        // AnimalPairsTests target's Copy Bundle Resources), because tests may
+        // run on a machine without the source tree: Xcode Cloud builds for
+        // testing on one machine and runs the tests on another, so a path
+        // built from #filePath does not exist there.
+        let url = try XCTUnwrap(Bundle(for: PurchaseTests.self).url(forResource: "Products", withExtension: "storekit"),
+                                "Products.storekit must be in the AnimalPairsTests bundle resources")
         session = try SKTestSession(contentsOf: url)
         let config = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
         let products = config?["products"] as? [[String: Any]] ?? []
@@ -38,7 +42,13 @@ final class PurchaseTests: XCTestCase {
     }
 
     override func tearDown() async throws {
-        session.clearTransactions()
+        // Optional: if setUp failed before the session existed, tearDown must
+        // not crash the test host (that crash was reported as a second failure).
+        if let session {
+            try? await session.setSimulatedError(nil, forAPI: .purchase)   // set by testFailedTransactionStaysLocked
+            session.clearTransactions()
+        }
+        session = nil
     }
 
     private func makeManager(defaults custom: UserDefaults? = nil) async -> PurchaseManager {
@@ -142,7 +152,8 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testFailedTransactionStaysLocked() async throws {
-        session.failTransactionsEnabled = true
+        // Every purchase fails, as with the old failTransactionsEnabled.
+        try await session.setSimulatedError(.generic(.unknown), forAPI: .purchase)
         let manager = await makeManager()
         do {
             try await buy(manager)
@@ -210,7 +221,7 @@ final class PurchaseTests: XCTestCase {
         manager.redemptionWait = 3
         manager.beginRedemption()
         // What a successful redemption delivers: a transaction for the unlock product.
-        try session.buyProduct(productIdentifier: productID)
+        try await session.buyProduct(identifier: productID)
         await manager.redemptionSheetClosed(.success(()))
         XCTAssertEqual(manager.flowState, .redeemed)
         XCTAssertEqual(manager.verifiedLevel, .fullGame)
@@ -231,7 +242,7 @@ final class PurchaseTests: XCTestCase {
         manager.start()
         XCTAssertEqual(manager.verifiedLevel, .starter)
         // Redeemed in the App Store app (or approved elsewhere) while the game was in the background.
-        try session.buyProduct(productIdentifier: productID)
+        try await session.buyProduct(identifier: productID)
         manager.appBecameActive()
         for _ in 0..<30 where manager.verifiedLevel != .fullGame {
             try await Task.sleep(nanoseconds: 100_000_000)
@@ -261,7 +272,7 @@ final class PurchaseTests: XCTestCase {
     // MARK: Restore Purchases
 
     func testRestoreAfterReinstallFindsThePurchase() async throws {
-        try session.buyProduct(productIdentifier: productID)
+        try await session.buyProduct(identifier: productID)
         // A reinstall: no local cache at all.
         let manager = PurchaseManager(productID: productID,
                                       cacheStore: EntitlementCacheStore(defaults: AppTestSupport.isolatedDefaults()))
@@ -289,7 +300,7 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testRestoreTappedTwiceRunsOnce() async throws {
-        try session.buyProduct(productIdentifier: productID)
+        try await session.buyProduct(identifier: productID)
         let manager = PurchaseManager(productID: productID,
                                       cacheStore: EntitlementCacheStore(defaults: AppTestSupport.isolatedDefaults()))
         async let first: Void = manager.restore()
@@ -344,7 +355,7 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testPriceArrivingDuringRestoreKeepsTheRestoredPurchase() async throws {
-        try session.buyProduct(productIdentifier: productID)
+        try await session.buyProduct(identifier: productID)
         let gate = LookupGate()
         let manager = makeSlowManager(gate: gate, defaults: AppTestSupport.isolatedDefaults())
         let load = await startLookup(manager)
@@ -380,7 +391,7 @@ final class PurchaseTests: XCTestCase {
         manager.redemptionWait = 3
         let load = await startLookup(manager)
         manager.beginRedemption()
-        try session.buyProduct(productIdentifier: productID)    // the code was accepted
+        try await session.buyProduct(identifier: productID)    // the code was accepted
         async let closing: Void = manager.redemptionSheetClosed(.success(()))
         gate.release()                                           // and the price lands at the same moment
         await load.value
@@ -391,7 +402,7 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testFailedLookupDuringRestoreKeepsTheRestoreOutcome() async throws {
-        try session.buyProduct(productIdentifier: productID)
+        try await session.buyProduct(identifier: productID)
         let gate = LookupGate()
         let manager = makeSlowManager(gate: gate, failure: URLError(.notConnectedToInternet),
                                       defaults: AppTestSupport.isolatedDefaults())
@@ -416,7 +427,7 @@ final class PurchaseTests: XCTestCase {
         await load.value
         XCTAssertEqual(manager.productLoadState, .unavailable)
         XCTAssertEqual(manager.flowState, .redeeming, "a failed lookup does not end the redemption")
-        try session.buyProduct(productIdentifier: productID)
+        try await session.buyProduct(identifier: productID)
         await manager.redemptionSheetClosed(.success(()))
         XCTAssertEqual(manager.flowState, .redeemed)
         XCTAssertEqual(manager.verifiedLevel, .fullGame)
@@ -450,7 +461,7 @@ final class PurchaseTests: XCTestCase {
     /// round is checked before StoreKit has confirmed the purchase, and
     /// become resumable once it has.
     func testPaidSaveSurvivesStartupAndResumesWhenEntitlementArrives() async throws {
-        try session.buyProduct(productIdentifier: productID)
+        try await session.buyProduct(identifier: productID)
         let directory = AppTestSupport.temporaryDirectory()
 
         // First launch: owned and verified; a 20-card round is in progress.
@@ -485,7 +496,7 @@ final class PurchaseTests: XCTestCase {
     }
 
     func testConfirmedNonOwnerCannotResumeAPaidSaveButTheFileIsKept() async throws {
-        try session.buyProduct(productIdentifier: productID)
+        try await session.buyProduct(identifier: productID)
         let directory = AppTestSupport.temporaryDirectory()
         let owner = PurchaseManager(productID: productID,
                                     cacheStore: EntitlementCacheStore(defaults: AppTestSupport.isolatedDefaults()))

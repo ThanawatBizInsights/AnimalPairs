@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		A1000000000000000000F001 /* AnimalPairsCore in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000E002 /* AnimalPairsCore */; };
+		A1000000000000000000F002 /* Products.storekit in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000021 /* Products.storekit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -188,6 +189,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A1000000000000000000F002 /* Products.storekit in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

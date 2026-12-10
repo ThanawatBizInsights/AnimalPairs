@@ -39,7 +39,9 @@ failure screens, no ads, no accounts, and it works fully offline.
 3. Choose the shared **AnimalPairs** scheme and an iPad simulator, then Run.
    The scheme's Run action uses `Config/Products.storekit`, so Full Game
    Unlock can be bought locally (no money, no Apple Account, no App Store
-   Connect setup).
+   Connect setup). The same file is in the AnimalPairsTests target's Copy
+   Bundle Resources, and `PurchaseTests` loads it from the test bundle, so the
+   tests also run where the source folder is not present (Xcode Cloud).
 
 Command line:
 

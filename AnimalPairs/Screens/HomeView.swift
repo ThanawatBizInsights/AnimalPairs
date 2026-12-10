@@ -71,9 +71,9 @@ private struct HomeStage: View {
         ZStack(alignment: .topLeading) {
             ForEach(geometry.drawOrder, id: \.self) { id in
                 if let frame = geometry.characterFrame(id) {
-                    // Christmas look: the slow sway plus a staggered playful wiggle.
+                    // Christmas look: the slow sway plus a playful wiggle, one friend at a time.
                     let wiggle = theme == .christmas ? spec.christmasWiggle : nil
-                    let wobble = time.flatMap { t in spec.motion[id].map { Wobble.at(time: t, motion: $0, wiggle: wiggle) } } ?? .still
+                    let wobble = time.flatMap { t in spec.motion[id].map { Wobble.at(time: t, motion: $0, wiggle: wiggle, friend: id) } } ?? .still
                     // Santa versions in the Christmas look: same layout, same
                     // feet anchor (checked by home_layout.py --theme christmas).
                     Image(theme == .christmas ? "xmas_home_\(id)" : "home_\(id)")

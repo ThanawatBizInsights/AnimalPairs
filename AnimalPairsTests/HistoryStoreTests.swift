@@ -19,6 +19,7 @@ final class HistoryStoreTests: XCTestCase {
         let recent = try store.recentRecords()
         XCTAssertEqual(recent.count, 100)
         XCTAssertEqual(recent.first?.completedAt, Date(timeIntervalSince1970: 114 * 100 + 50))
+        XCTAssertEqual(recent.last?.completedAt, Date(timeIntervalSince1970: 15 * 100 + 50), "only the 15 oldest are trimmed")
         XCTAssertEqual(try store.totals().roundsCompleted, 115)
         XCTAssertEqual(try store.totals().pairsMatched, 115 * 3)
     }

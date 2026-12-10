@@ -104,9 +104,10 @@ starting a build. Nothing was archived, uploaded or submitted.
       (`christmasBackdropTree`) through the same crop. On all five reference devices it confirms
       the tree stays at the edge, mostly on screen, and never sits behind the wordmark, Play, a
       button or a friend, including the friends' full wiggle;
-  * **Idle wiggle (Christmas look only):** the slow sway, plus once every two sway periods
-    (about every 5–9 s, staggered by each friend's own timing) three quick little wiggles over
-    0.9 s (`christmasWiggle`).
+  * **Idle wiggle (Christmas look only):** the slow sway, plus three quick little wiggles over
+    0.9 s, one friend at a time (`christmasWiggle`). The friends take turns 1.2 s apart in a
+    fixed order that hops around the screen, so each one wiggles every 12 s and two never
+    wiggle together.
     * The wiggle shares each friend's existing rotation limit (2°, Iris 3°), so faces stay clear
       and the layout and collision check are unchanged.
     * It pauses when Home is hidden or the app is inactive; with Reduce Motion the friends stand
@@ -433,7 +434,7 @@ Run it:
   - [ ] all ten friends clearly bigger than before and recognisable, Iris largest in the middle; no
         overlap with each other, Play, the buttons or the edges;
   - [ ] the tree never sits behind Play, a button or a friend;
-  - [ ] friends sway with an occasional little wiggle, never all at once; still with Reduce Motion;
+  - [ ] friends sway, and take turns doing a little wiggle, one friend at a time; still with Reduce Motion;
         they stop when you leave Home or lock the screen;
   - [ ] Play squashes and pops, the tap sound plays once (not when sound is off), Setup opens once even
         on a fast double tap.

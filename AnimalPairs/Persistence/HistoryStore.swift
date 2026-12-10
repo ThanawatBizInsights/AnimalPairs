@@ -113,12 +113,23 @@ final class SwiftDataCompletionStore: CompletionHistoryStore {
         context.insert(CompletedRoundEntity(record: record))
         metadata.register(record)
         try saveMetadata(metadata)
-
-        var descriptor = FetchDescriptor<CompletedRoundEntity>(sortBy: [SortDescriptor(\.completedAt, order: .reverse)])
-        descriptor.fetchOffset = HistoryPolicy.maxRecentRecords
-        for old in try context.fetch(descriptor) { context.delete(old) }
+        // Save the new round before trimming. A fetch with `fetchOffset` is
+        // applied to the saved rows only, and unsaved inserts are then added to
+        // its results, so trimming before this save returned (and deleted) the
+        // round just recorded, every time.
         try context.save()
+        try trimToNewest()
         return true
+    }
+
+    /// Keeps the newest `HistoryPolicy.maxRecentRecords` rounds (the totals
+    /// already include every round). Runs on saved data only.
+    private func trimToNewest() throws {
+        let newestFirst = FetchDescriptor<CompletedRoundEntity>(sortBy: [SortDescriptor(\.completedAt, order: .reverse)])
+        let rounds = try context.fetch(newestFirst)
+        guard rounds.count > HistoryPolicy.maxRecentRecords else { return }
+        for old in rounds.dropFirst(HistoryPolicy.maxRecentRecords) { context.delete(old) }
+        try context.save()
     }
 
     func recentRecords() throws -> [CompletionRecord] {
