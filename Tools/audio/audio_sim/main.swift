@@ -193,10 +193,7 @@ final class Clock { var now = 100.0 }
         AnimalPairsMusicTrack.allCases.filter { t in musicPlayers(t).contains { $0.isPlaying && $0.volume > 0.001 } }
     }
     startedLog.removeAll()
-    // The six loops bundled today; the four new Christmas loops are planned
-    // (MusicPolicy falls back to these until they are bundled).
-    let bundledLoops: Set<AnimalPairsMusicTrack> = [.playground, .meadow, .focus, .celebration, .christmasMenu, .christmasPlay]
-    check(music.availableTracks.isSuperset(of: bundledLoops), "every bundled loop loads: \(music.availableTracks)")
+    check(music.availableTracks == Set(AnimalPairsMusicTrack.allCases), "all ten loops bundled: \(music.availableTracks)")
 
     // Switching Music on starts the Home loop.
     music.setScene(.menus); advance(1)
@@ -360,12 +357,14 @@ final class Clock { var now = 100.0 }
     }
     music.setScene(.menus); advance(3)
     music.setTheme(.christmas); advance(3)
-    check(owned() == [.christmasMenu], "Christmas look on Home: \(owned())")
-    music.setScene(.menus); advance(1)        // Setup shares the menus scene
-    check(owned() == [.christmasMenu], "choosing a board keeps the calm loop: \(owned())")
+    check(owned() == [.christmasHome], "Christmas look on Home: \(owned())")
+    music.setScene(.setup); advance(1)
+    check(music.playingTracks.count <= 2, "one cross-fade, never more than two players: \(music.playingTracks)")
+    advance(2)
+    check(owned() == [.christmasSetup], "choosing a board has its own loop: \(owned())")
     music.setScene(.game); advance(3)
-    check(owned() == [.christmasPlay] && music.playingTracks.count <= 2, "Christmas gameplay loop: \(owned())")
-    guard let xmas = music.player(of: .christmasPlay) else {
+    check(owned() == [.christmasGame] && music.playingTracks.count <= 2, "Christmas gameplay loop: \(owned())")
+    guard let xmas = music.player(of: .christmasGame) else {
         print("FAIL: no Christmas gameplay player"); print("SIMULATION FAILED"); return 1
     }
     xmas.currentTime = 52
@@ -373,37 +372,46 @@ final class Clock { var now = 100.0 }
         audio.appDidEnterBackground(); advance(1)
         check(!xmas.isPlaying, "round \(round): Christmas music kept playing in the background")
         audio.appDidBecomeActive(); advance(2)
-        check(xmas.isPlaying && music.player(of: .christmasPlay) === xmas, "round \(round): Christmas music did not resume")
+        check(xmas.isPlaying && music.player(of: .christmasGame) === xmas, "round \(round): Christmas music did not resume")
     }
     check(abs(xmas.currentTime - 52) < 0.001, "resumed at the same position: \(xmas.currentTime)")
     music.interruptionBegan(); advance(1)
     music.interruptionEnded(shouldResume: true); advance(2)
-    check(owned() == [.christmasPlay], "after an interruption: \(owned())")
+    check(owned() == [.christmasGame], "after an interruption: \(owned())")
     audio.musicEnabled = false; advance(2)
     check(owned().isEmpty, "Music off silences the Christmas loop")
     audio.musicEnabled = true; advance(2)
-    check(owned() == [.christmasPlay], "Music back on: \(owned())")
+    check(owned() == [.christmasGame], "Music back on: \(owned())")
     audio.isMuted = true; advance(3)
     check(music.playingTracks.isEmpty, "muted: \(music.playingTracks)")
     audio.isMuted = false; advance(3)
-    check(owned() == [.christmasPlay], "unmuted: \(owned())")
-    music.setScene(.results); advance(5)
-    check(owned() == [.celebration], "results keep music_celebration in the Christmas look: \(owned())")
+    check(owned() == [.christmasGame], "unmuted: \(owned())")
+    music.setScene(.results); advance(2)
+    check(owned().isEmpty, "the trophy loop waits for the results jingle: \(owned())")
+    advance(3)
+    check(owned() == [.christmasTrophy], "Christmas trophy loop after the jingle: \(owned())")
     music.setScene(.menus); advance(3)
-    check(owned() == [.christmasMenu], "back to the calm Christmas loop: \(owned())")
+    check(owned() == [.christmasHome], "back to the Christmas Home loop: \(owned())")
     // Switching back to the everyday look restores the 1.0 music.
     music.setTheme(.classic); advance(3)
     check(owned() == [.playground], "everyday look: \(owned())")
+    music.setScene(.setup); advance(3)
+    check(owned() == [.playground] && plays(.playground) >= 1, "everyday Setup keeps the Home loop: \(owned())")
+    music.setScene(.menus); advance(1)
     music.setTheme(.christmas); advance(3)
-    // A Christmas file that cannot play falls back to the everyday loop.
-    failToPlay = ["music_christmas_play"]; failedPlays.removeAll()
+    // A Christmas file that cannot play falls back step by step.
+    failToPlay = ["music_christmas_game"]; failedPlays.removeAll()
     music.setScene(.game); advance(3)
-    check(!music.availableTracks.contains(.christmasPlay), "a failing Christmas track is disabled")
-    check(owned() == [.playground], "falls back to the everyday loop: \(owned())")
+    check(!music.availableTracks.contains(.christmasGame), "a failing Christmas track is disabled")
+    check(owned() == [.christmasPlay], "falls back to the first Christmas game loop: \(owned())")
+    music.setScene(.menus); advance(3)
+    failToPlay = ["music_christmas_play"]
+    music.setScene(.game); advance(3)
+    check(owned() == [.playground], "then to the everyday loop: \(owned())")
     failToPlay = []
     music.setTheme(.classic); advance(3)
-    print("christmas: calm menu loop, playful game loop, 5 app switches at the same position, interruption, "
-          + "Music off/on, mute/unmute, results, back to everyday, failing-file fallback checked")
+    print("christmas: Home, Setup, game and trophy loops (one cross-fade each), 5 app switches at the same position, "
+          + "interruption, Music off/on, mute/unmute, trophy after the jingle, back to everyday, two-step fallback checked")
 
     print("music: Home loop resumed after 5 app switches at the same position; navigation, interruptions, "
           + "route loss, Music off, 20 animal-sound dips, failures and 500 random steps checked")

@@ -402,11 +402,11 @@ final class AppFlowTests: XCTestCase {
         model.start()
         XCTAssertEqual(model.theme, .christmas)
         try model.startNewGame(GameConfiguration(mode: .classic, boardSize: .six))
-        XCTAssertEqual(model.audio.music.wantedTrack, .christmasPlay)
+        XCTAssertEqual(model.audio.music.wantedTrack, .christmasGame)
         clock.date = AppTestSupport.bangkok(2027, 1, 7, 0, 1)
         model.refreshTheme()                                 // midnight timer or foreground
         XCTAssertEqual(model.theme, .christmas, "the round keeps its look")
-        XCTAssertEqual(model.audio.music.wantedTrack, .christmasPlay, "and its music")
+        XCTAssertEqual(model.audio.music.wantedTrack, .christmasGame, "and its music")
         model.goHome()
         XCTAssertEqual(model.theme, .classic, "the new season shows on the next screen")
         XCTAssertEqual(model.audio.music.theme, .classic)

@@ -5,12 +5,28 @@
       "frames": 1740800,
       "sampleRate": 48000
     },
+    "music_christmas_game": {
+      "frames": 5758976,
+      "sampleRate": 48000
+    },
+    "music_christmas_home": {
+      "frames": 3842048,
+      "sampleRate": 48000
+    },
     "music_christmas_menu": {
       "frames": 3584000,
       "sampleRate": 48000
     },
     "music_christmas_play": {
       "frames": 3620864,
+      "sampleRate": 48000
+    },
+    "music_christmas_setup": {
+      "frames": 3670016,
+      "sampleRate": 48000
+    },
+    "music_christmas_trophy": {
+      "frames": 1748992,
       "sampleRate": 48000
     },
     "music_focus": {

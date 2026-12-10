@@ -69,6 +69,6 @@ Status of every artwork slot in `AnimalPairs/Resources/ArtworkManifest.json` (ma
 | Plush tree `xmas_tree` (shown at 50 %), holly corner `xmas_holly_corner` | `Assets.xcassets/Christmas` | **final**, supplied |
 | Christmas card back `xmas_card_back` (PNG, 726×1024, aspect 0.709, fitted in the card frame) | `Assets.xcassets/Christmas` from `Design/Reference/Supplied/Christmas/card_back.webp` (supplied with the seasonal update) | **final**, supplied |
 | Santa Home characters `xmas_home_<animal>` | `Assets.xcassets/Christmas`, built by `Tools/artwork/build_christmas_theme.py` | **final**, supplied |
-| Christmas music `music_christmas_menu`, `music_christmas_play` | `AnimalPairs/Resources/Music/*.caf` | generated (ElevenLabs Eleven Music), bundled for testing; **listen before release** |
+| Christmas music `music_christmas_home`, `_setup`, `_game`, `_trophy` (per screen) and fallbacks `music_christmas_menu`, `music_christmas_play` | `AnimalPairs/Resources/Music/*.caf` | generated (ElevenLabs Eleven Music), bundled for testing; **listen before release** |
 | Unused decorations (stocking, stars, candy canes, lights, wreath, gifts, baubles, snowflakes, garland) | `Design/Reference/Supplied/Christmas/Decorations/` | kept for later, not bundled |
 | App icon (1.0.1) | `Assets.xcassets/AppIcon.appiconset/AppIcon.png` from `Design/Reference/Supplied/ui_app_icon_christmas.webp` (`Tools/artwork/build_ui_graphics.py`) | **final**, supplied; replaces the 1.0 icon in this version (1.0 source `ui_app_icon.png` kept) |

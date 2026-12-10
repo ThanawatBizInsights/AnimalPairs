@@ -2304,10 +2304,48 @@
       ],
       "file": "music_christmas_home.caf",
       "bundle_dir": "AnimalPairs/Resources/Music",
-      "status": "planned",
-      "generations": 0,
+      "status": "approved",
+      "generations": 1,
       "estimated_credits": 1320,
-      "estimate_note": "From the 1.0.1 Christmas loops: 1,320 credits reported for each 96 s request (about 13.75 credits per second). Not generated until the user approves the prompt, duration and cost."
+      "estimate_note": "From the 1.0.1 Christmas loops: 1,320 credits reported for each 96 s request (about 13.75 credits per second). Not generated until the user approves the prompt, duration and cost.",
+      "model_id": "music_v2_5",
+      "loop": {
+        "detected_bpm": 84.0,
+        "bars": 28,
+        "loop_start_seconds": 11.685,
+        "loop_seconds": 80.043,
+        "crossfade_seconds": 0.715
+      },
+      "master": "Design/Audio/Music/masters/music_christmas_home_loop.wav",
+      "raw_master": "Design/Audio/Music/raw/music_christmas_home.mp3",
+      "raw_master_plays": true,
+      "master_plays": true,
+      "mobile_plays": true,
+      "mobile_duration_seconds": 80.043,
+      "mobile_length_matches_master": true,
+      "mobile_bytes": 6171310,
+      "format": "Apple Lossless (ALAC) 16-bit 48 kHz stereo (.caf)",
+      "loudness_lufs": -24.0,
+      "loudness_range_lu": 0.8,
+      "true_peak_dbtp": -13.3,
+      "low_end_share_below_100hz": 0.0001,
+      "join": {
+        "join_spectral_similarity": 0.9413,
+        "inside_similarity_p05": 0.8953,
+        "join_level_jump_db": 0.43,
+        "inside_level_jump_p95_db": 5.77,
+        "join_sample_step": 0.00342,
+        "inside_sample_step_p999": 0.03355,
+        "smooth": true
+      },
+      "approved_at": "2026-12-10T06:57:13+00:00",
+      "approval_note": "Approved by the user for generation on 10 Dec 2026 and bundled for local 1.0.1 testing; listen on device before release (originality, feel, level).",
+      "source": "ElevenLabs Eleven Music API (model music_v2_5, force_instrumental true), generated 2026-12-10 on the account's paid Creator plan",
+      "license": "Generated on a paid ElevenLabs plan, whose terms allow commercial use of the output; recheck the current ElevenLabs terms before release.",
+      "credits": {
+        "account_reported_batch_total": 4703,
+        "note": "Account usage went from 13,502 to 18,205 credits for the four requests (402 s requested in total); the estimate was 5,527."
+      }
     },
     {
       "name": "music_christmas_setup",
@@ -2324,10 +2362,48 @@
       ],
       "file": "music_christmas_setup.caf",
       "bundle_dir": "AnimalPairs/Resources/Music",
-      "status": "planned",
-      "generations": 0,
+      "status": "approved",
+      "generations": 1,
       "estimated_credits": 1320,
-      "estimate_note": "From the 1.0.1 Christmas loops: 1,320 credits reported for each 96 s request (about 13.75 credits per second). Not generated until the user approves the prompt, duration and cost."
+      "estimate_note": "From the 1.0.1 Christmas loops: 1,320 credits reported for each 96 s request (about 13.75 credits per second). Not generated until the user approves the prompt, duration and cost.",
+      "model_id": "music_v2_5",
+      "loop": {
+        "detected_bpm": 100.4,
+        "bars": 32,
+        "loop_start_seconds": 14.885,
+        "loop_seconds": 76.459,
+        "crossfade_seconds": 0.597
+      },
+      "master": "Design/Audio/Music/masters/music_christmas_setup_loop.wav",
+      "raw_master": "Design/Audio/Music/raw/music_christmas_setup.mp3",
+      "raw_master_plays": true,
+      "master_plays": true,
+      "mobile_plays": true,
+      "mobile_duration_seconds": 76.459,
+      "mobile_length_matches_master": true,
+      "mobile_bytes": 5401195,
+      "format": "Apple Lossless (ALAC) 16-bit 48 kHz stereo (.caf)",
+      "loudness_lufs": -24.0,
+      "loudness_range_lu": 1.6,
+      "true_peak_dbtp": -10.4,
+      "low_end_share_below_100hz": 0.2638,
+      "join": {
+        "join_spectral_similarity": 0.9847,
+        "inside_similarity_p05": 0.9091,
+        "join_level_jump_db": 1.32,
+        "inside_level_jump_p95_db": 9.75,
+        "join_sample_step": 0.0235,
+        "inside_sample_step_p999": 0.02481,
+        "smooth": true
+      },
+      "approved_at": "2026-12-10T06:57:14+00:00",
+      "approval_note": "Approved by the user for generation on 10 Dec 2026 and bundled for local 1.0.1 testing; listen on device before release (originality, feel, level).",
+      "source": "ElevenLabs Eleven Music API (model music_v2_5, force_instrumental true), generated 2026-12-10 on the account's paid Creator plan",
+      "license": "Generated on a paid ElevenLabs plan, whose terms allow commercial use of the output; recheck the current ElevenLabs terms before release.",
+      "credits": {
+        "account_reported_batch_total": 4703,
+        "note": "Account usage went from 13,502 to 18,205 credits for the four requests (402 s requested in total); the estimate was 5,527."
+      }
     },
     {
       "name": "music_christmas_game",
@@ -2344,10 +2420,48 @@
       ],
       "file": "music_christmas_game.caf",
       "bundle_dir": "AnimalPairs/Resources/Music",
-      "status": "planned",
-      "generations": 0,
+      "status": "approved",
+      "generations": 1,
       "estimated_credits": 2062,
-      "estimate_note": "From the 1.0.1 Christmas loops: 1,320 credits reported for each 96 s request (about 13.75 credits per second). Not generated until the user approves the prompt, duration and cost."
+      "estimate_note": "From the 1.0.1 Christmas loops: 1,320 credits reported for each 96 s request (about 13.75 credits per second). Not generated until the user approves the prompt, duration and cost.",
+      "model_id": "music_v2_5",
+      "loop": {
+        "detected_bpm": 76.0,
+        "bars": 38,
+        "loop_start_seconds": 7.749,
+        "loop_seconds": 119.979,
+        "crossfade_seconds": 0.789
+      },
+      "master": "Design/Audio/Music/masters/music_christmas_game_loop.wav",
+      "raw_master": "Design/Audio/Music/raw/music_christmas_game.mp3",
+      "raw_master_plays": true,
+      "master_plays": true,
+      "mobile_plays": true,
+      "mobile_duration_seconds": 119.979,
+      "mobile_length_matches_master": true,
+      "mobile_bytes": 8076183,
+      "format": "Apple Lossless (ALAC) 16-bit 48 kHz stereo (.caf)",
+      "loudness_lufs": -24.0,
+      "loudness_range_lu": 2.6,
+      "true_peak_dbtp": -11.9,
+      "low_end_share_below_100hz": 0.0596,
+      "join": {
+        "join_spectral_similarity": 0.9927,
+        "inside_similarity_p05": 0.9825,
+        "join_level_jump_db": 0.58,
+        "inside_level_jump_p95_db": 3.31,
+        "join_sample_step": 0.01252,
+        "inside_sample_step_p999": 0.01396,
+        "smooth": true
+      },
+      "approved_at": "2026-12-10T06:57:17+00:00",
+      "approval_note": "Approved by the user for generation on 10 Dec 2026 and bundled for local 1.0.1 testing; listen on device before release (originality, feel, level).",
+      "source": "ElevenLabs Eleven Music API (model music_v2_5, force_instrumental true), generated 2026-12-10 on the account's paid Creator plan",
+      "license": "Generated on a paid ElevenLabs plan, whose terms allow commercial use of the output; recheck the current ElevenLabs terms before release.",
+      "credits": {
+        "account_reported_batch_total": 4703,
+        "note": "Account usage went from 13,502 to 18,205 credits for the four requests (402 s requested in total); the estimate was 5,527."
+      }
     },
     {
       "name": "music_christmas_trophy",
@@ -2364,10 +2478,48 @@
       ],
       "file": "music_christmas_trophy.caf",
       "bundle_dir": "AnimalPairs/Resources/Music",
-      "status": "planned",
-      "generations": 0,
+      "status": "approved",
+      "generations": 1,
       "estimated_credits": 825,
-      "estimate_note": "From the 1.0.1 Christmas loops: 1,320 credits reported for each 96 s request (about 13.75 credits per second). Not generated until the user approves the prompt, duration and cost."
+      "estimate_note": "From the 1.0.1 Christmas loops: 1,320 credits reported for each 96 s request (about 13.75 credits per second). Not generated until the user approves the prompt, duration and cost.",
+      "model_id": "music_v2_5",
+      "loop": {
+        "detected_bpm": 92.2,
+        "bars": 14,
+        "loop_start_seconds": 21.07,
+        "loop_seconds": 36.437,
+        "crossfade_seconds": 0.651
+      },
+      "master": "Design/Audio/Music/masters/music_christmas_trophy_loop.wav",
+      "raw_master": "Design/Audio/Music/raw/music_christmas_trophy.mp3",
+      "raw_master_plays": true,
+      "master_plays": true,
+      "mobile_plays": true,
+      "mobile_duration_seconds": 36.437,
+      "mobile_length_matches_master": true,
+      "mobile_bytes": 3642087,
+      "format": "Apple Lossless (ALAC) 16-bit 48 kHz stereo (.caf)",
+      "loudness_lufs": -24.1,
+      "loudness_range_lu": 1.3,
+      "true_peak_dbtp": -12.3,
+      "low_end_share_below_100hz": 0.022,
+      "join": {
+        "join_spectral_similarity": 0.9612,
+        "inside_similarity_p05": 0.9243,
+        "join_level_jump_db": 0.22,
+        "inside_level_jump_p95_db": 4.5,
+        "join_sample_step": 0.0076,
+        "inside_sample_step_p999": 0.04942,
+        "smooth": true
+      },
+      "approved_at": "2026-12-10T06:57:17+00:00",
+      "approval_note": "Approved by the user for generation on 10 Dec 2026 and bundled for local 1.0.1 testing; listen on device before release (originality, feel, level).",
+      "source": "ElevenLabs Eleven Music API (model music_v2_5, force_instrumental true), generated 2026-12-10 on the account's paid Creator plan",
+      "license": "Generated on a paid ElevenLabs plan, whose terms allow commercial use of the output; recheck the current ElevenLabs terms before release.",
+      "credits": {
+        "account_reported_batch_total": 4703,
+        "note": "Account usage went from 13,502 to 18,205 credits for the four requests (402 s requested in total); the estimate was 5,527."
+      }
     }
   ],
   "voice": {

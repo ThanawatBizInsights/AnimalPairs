@@ -243,11 +243,11 @@ and Violin.zip did); the fixes above are based on the code.
     instead.
 
 
-### Four new Christmas loops — planned, **awaiting your approval** (nothing generated)
-The Christmas look now has a track per screen. Until the new files are approved and bundled, each
-screen falls back step by step, so nothing is ever silent and today's build sounds as before:
+### Four Christmas loops per screen (approved 10 Dec, generated and bundled)
+Each Christmas screen has its own loop. If a file is missing or fails to play, the screen falls back
+step by step, so it is never silent:
 
-| Screen (scene) | New track | Falls back to | then |
+| Screen (scene) | Track | Falls back to | then |
 |---|---|---|---|
 | Home (`menus`) | `music_christmas_home` | `music_christmas_menu` | `music_playground` |
 | Setup (`setup`) | `music_christmas_setup` | `music_christmas_menu` | `music_playground` |
@@ -256,35 +256,38 @@ screen falls back step by step, so nothing is ever silent and today's build soun
 
 The Normal look is unchanged: Home, Setup and playing share `music_playground`, so it never restarts.
 
-| Track | Requested | Kept loop | Est. credits | Prompt (all end with the shared rules below) |
-|---|---|---|---|---|
-| Home | 96 s | 60–90 s | ~1,320 | welcoming music-box melody, soft handbells and glockenspiel, warm legato strings, celesta answers; ~84 BPM |
-| Setup | 96 s | 60–90 s | ~1,320 | light pizzicato strings and soft harp, soft muted plucked bass pulse, flute answers, light sleigh-bell accents; ~100 BPM |
-| Gameplay | 150 s | 90–140 s | ~2,060 | quiet felt-piano ostinato, muted pizzicato, warm string pad, rare soft glockenspiel; minimal melody, no hook, even dynamics; ~76 BPM; long loop so it stays pleasant for several minutes |
-| Trophy | 60 s | 30–45 s | ~825 | warm, gently celebratory celesta/glockenspiel melody, very soft horns, legato strings, harp, a few soft sleigh bells; ~92 BPM |
-| **Total** | | | **~5,530** | account has about 131,000 credits left this period (Creator plan) |
+| Track | Requested | Loop | Tempo | Loudness / true peak | Seam (join vs inside) | .caf |
+|---|---|---|---|---|---|---|
+| Home | 96 s | 80.04 s, 28 bars | 84 BPM | −24.0 LUFS / −13.3 dBTP | smooth (0.941 vs 0.895) | 6.2 MB |
+| Setup | 96 s | 76.46 s, 32 bars | 100 BPM | −24.0 LUFS / −10.4 dBTP | smooth (0.985 vs 0.909) | 5.4 MB |
+| Gameplay | 150 s | 119.98 s, 38 bars | 76 BPM | −24.0 LUFS / −11.9 dBTP | smooth (0.993 vs 0.983) | 8.1 MB |
+| Trophy | 60 s | 36.44 s, 14 bars | 92 BPM | −24.1 LUFS / −12.3 dBTP | smooth (0.961 vs 0.924) | 3.6 MB |
 
-* Shared rules in every prompt: original melody not based on any carol, hymn, Christmas song or film
-  theme; instrumental only (also forced by the API); gentle for ages 3–7; no drum kit, sharp hits,
-  cymbals or heavy bass; no intro or ending, a seamless loop with room for effects.
-* Estimates use the rate actually billed for the first two loops (1,320 credits per 96 s request);
-  one generation per track, no retries without asking.
-* **Trophy:** the existing results jingle (an approved 1.0 effect) is the short celebration cue; the
-  Christmas trophy loop fades in 3 s later, so the two never overlap.
-* Full prompts: `Tools/audio/audio_manifest.json`, entries with `"status": "planned"`
-  (`python3 Tools/audio/generate_elevenlabs_music.py --dry-run` lists them).
-* After approval: generate with `--only <names>`, review copies go to `Design/Audio/Review/`, then the
-  same loop cutting, −24 LUFS levelling, seam check and `--bundle` as the first two. The app needs no code
-  change: the files are picked up by name.
-* **Missing audio files today:** `music_christmas_home.caf`, `music_christmas_setup.caf`,
-  `music_christmas_game.caf`, `music_christmas_trophy.caf` (`check_audio.py` lists them as not bundled yet).
+* **Credits:** 4,703 for the four (account usage 13,502 → 18,205; estimate was ~5,530). One generation
+  per track, no retries.
+* **Prompts:** music box / bells / warm strings (Home); pizzicato, harp, light sleigh-bell accents
+  (Setup); quiet felt-piano ostinato, no hook, even dynamics (Gameplay); warm, gently celebratory
+  (Trophy). Every prompt also requires an original melody not based on any carol, hymn, Christmas song
+  or film theme; instrumental only (also forced by the API); no drum kit, sharp hits, cymbals or heavy
+  bass; a seamless loop. Full text: `Tools/audio/audio_manifest.json`.
+* **Trophy:** the existing results jingle is the short celebration cue; the Christmas trophy loop fades
+  in 3 s later, so the two never overlap.
+* **Files:** raw downloads in `Design/Audio/Music/raw/`, loop masters in `Design/Audio/Music/masters/`,
+  review copies (.m4a) in `Design/Audio/Review/`, bundled ALAC .caf sample-identical to the masters.
+* **Rights:** generated on the account's paid Creator plan, whose terms allow commercial use of the
+  output (recheck the current ElevenLabs terms before release). The app never calls ElevenLabs.
+* **Needs your ears:** I cannot listen. Please check on device that none resembles a known carol or
+  song, there are no voices, the sleigh bells are gentle, and the gameplay loop stays calm over several
+  minutes. A track you reject can be regenerated alone (`--only <name>`, about 13.75 credits per second requested).
+* **Size:** the four add 23.2 MB uncompressed. `music_christmas_menu` and `music_christmas_play` (13.1 MB)
+  are now only fallbacks; they can be removed to save space (the everyday loops are the last fallback).
 
 ## 6. Checks run here (Linux) and results
 | Check | Result |
 |---|---|
 | Core package tests (`swift test`, AnimalPairsKit) | **115 passed, 0 failed** (10 Dec; incl. `SeasonTests`: Bangkok window, year boundary, leap year, device time zone, next change; Santa card identity and Exact Pose test; four-track fallback) |
-| Audio simulation (`Tools/audio/audio_sim/run.sh`, the app's real AudioManager and BackgroundMusicPlayer) | **SIMULATION OK**. The new Christmas section checks: calm/playful loops, 5 background/foreground switches resuming at the same position, interruption, Music off/on, mute/unmute, results, switching back to everyday, and fallback when a file fails. The fallback check found a real bug, which is now fixed. |
-| `Tools/audio/check_audio.py` | Audio bundle OK (6 music tracks; the 4 planned Christmas loops listed as not bundled yet) |
+| Audio simulation (`Tools/audio/audio_sim/run.sh`, the app's real AudioManager and BackgroundMusicPlayer) | **SIMULATION OK** (10 Dec: Home, Setup, game and trophy loops with one cross-fade each, trophy waits for the jingle, two-step fallback). The new Christmas section checks: calm/playful loops, 5 background/foreground switches resuming at the same position, interruption, Music off/on, mute/unmute, results, switching back to everyday, and fallback when a file fails. The fallback check found a real bug, which is now fixed. |
+| `Tools/audio/check_audio.py` | Audio bundle OK (10 music tracks) |
 | `Tools/localization/check_strings.py` | String Catalog OK |
 | `Tools/home/home_layout.py --check` (both looks) | no collisions, controls clear, inside safe areas on all 5 devices |
 | `swiftc -parse` on every app and test file | no errors |
@@ -345,7 +348,7 @@ Updates so far:
   layouts, the idle wiggle and the Play button press;
 * 10 Dec, on GitHub only (`git pull` on `christmas-1.0.1`): seasonal Automatic/Normal/Christmas look,
   bigger Home friends and the iPad portrait layout, the Christmas card back and Setup holly, the
-  four-track music plan (not generated) and these notes. Previews: `Design/Previews/1.0.1-seasonal/`.
+  four Christmas music loops (generated and bundled after your approval) and these notes. Previews: `Design/Previews/1.0.1-seasonal/`.
 
 Run it:
 1. Open **`AnimalPairs.xcodeproj`** in Xcode 16+.
@@ -401,9 +404,9 @@ Run it:
 - [ ] Play a full board in every category in **Exact Pose** (with the unlock; local StoreKit file).
 - [ ] Christmas/Music Exact Pose: everyday and Santa or violin pictures mix, and only identical pictures pair.
 - [ ] Music:
-  - [ ] the menu loop is calm and the game loop playful (today's two Christmas loops; the four new ones
-        are pending your approval, §5);
-  - [ ] no click at the loop point (listen about 75 s);
+  - [ ] Christmas: Home welcoming (music box), Setup playful (plucked strings, sleigh bells), game quiet
+        and steady for several minutes, trophy warm after the jingle; one smooth cross-fade between screens;
+  - [ ] no click at the loop point (Home 80 s, Setup 76 s, game 120 s, trophy 36 s);
   - [ ] the level matches the effects;
   - [ ] no vocals, nothing that sounds like a known carol.
 - [ ] Parents Music switch off and on; the speaker mute and unmute.

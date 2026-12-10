@@ -152,17 +152,23 @@ final class MusicAppTests: XCTestCase {
         let music = model.audio.music
         XCTAssertEqual(music.wantedTrack, .playground)
         model.setTheme(.christmas)
-        XCTAssertEqual(music.wantedTrack, .christmasMenu, "calm loop on Home")
+        XCTAssertEqual(music.wantedTrack, .christmasHome, "welcoming loop on Home")
         model.goToSetup()
-        XCTAssertEqual(music.wantedTrack, .christmasMenu, "and while choosing a board")
+        XCTAssertEqual(music.wantedTrack, .christmasSetup, "its own loop while choosing a board")
         XCTAssertNoThrow(try model.startNewGame(GameConfiguration(mode: .classic, boardSize: .six, category: .christmas)))
-        XCTAssertEqual(music.wantedTrack, .christmasPlay, "playful loop while playing")
+        XCTAssertEqual(music.wantedTrack, .christmasGame, "quiet loop while playing")
         model.setMusicEnabled(false)
         XCTAssertNil(music.wantedTrack, "the Music switch still rules")
         model.setMusicEnabled(true)
-        XCTAssertEqual(music.wantedTrack, .christmasPlay)
+        XCTAssertEqual(music.wantedTrack, .christmasGame)
         model.setTheme(.classic)
         XCTAssertEqual(music.wantedTrack, .playground, "back to the everyday music")
     }
-}
 
+    func testEveryChristmasLoopIsBundled() {
+        let music = AppTestSupport.makeModel().audio.music
+        for track in [AnimalPairsMusicTrack.christmasHome, .christmasSetup, .christmasGame, .christmasTrophy] {
+            XCTAssertTrue(music.availableTracks.contains(track), track.rawValue)
+        }
+    }
+}

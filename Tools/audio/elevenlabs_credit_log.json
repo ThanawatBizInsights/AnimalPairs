@@ -1070,6 +1070,46 @@
       "http_status": 200,
       "request_id": null,
       "content_type": "audio/mpeg"
+    },
+    {
+      "time": "2026-12-10T06:55:29+00:00",
+      "batch": "batch_1_0_1_christmas_music_2",
+      "name": "music_christmas_home",
+      "model_id": "music_v2_5",
+      "duration_seconds": 96.0,
+      "http_status": 200,
+      "request_id": null,
+      "content_type": "audio/mpeg"
+    },
+    {
+      "time": "2026-12-10T06:55:55+00:00",
+      "batch": "batch_1_0_1_christmas_music_2",
+      "name": "music_christmas_setup",
+      "model_id": "music_v2_5",
+      "duration_seconds": 96.0,
+      "http_status": 200,
+      "request_id": null,
+      "content_type": "audio/mpeg"
+    },
+    {
+      "time": "2026-12-10T06:56:17+00:00",
+      "batch": "batch_1_0_1_christmas_music_2",
+      "name": "music_christmas_game",
+      "model_id": "music_v2_5",
+      "duration_seconds": 150.0,
+      "http_status": 200,
+      "request_id": null,
+      "content_type": "audio/mpeg"
+    },
+    {
+      "time": "2026-12-10T06:56:46+00:00",
+      "batch": "batch_1_0_1_christmas_music_2",
+      "name": "music_christmas_trophy",
+      "model_id": "music_v2_5",
+      "duration_seconds": 60.0,
+      "http_status": 200,
+      "request_id": null,
+      "content_type": "audio/mpeg"
     }
   ],
   "account_reconciliation": {
