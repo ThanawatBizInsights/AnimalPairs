@@ -186,6 +186,12 @@ final class PurchaseTests: XCTestCase {
     func testAnotherDeviceOrReinstallWithTheSameAppleAccountIsUnlockedWithoutRestore() async throws {
         let manager = try await makeManager()
         try await buy(manager)
+        // StoreKit records the purchase asynchronously. Wait for StoreKit
+        // itself (not the app) to list it, so the next read is not racing it.
+        let listed = try await step("waiting for StoreKit to list the purchase") {
+            await StoreKitState.waitUntil(within: 10) { await StoreKitState.ownsUnlock(self.productID) }
+        }
+        XCTAssertTrue(listed, "StoreKit lists the verified purchase in its current entitlements")
         // The same Apple Account on another iPhone/iPad, or a reinstall: no
         // local cache; launch re-reads verified entitlements, no prompt.
         let otherDevice = PurchaseManager(productID: productID,
@@ -225,33 +231,45 @@ final class PurchaseTests: XCTestCase {
 
     func testRefundRevokesAccess() async throws {
         let manager = try await makeManager()
-        // As in the app: listening for StoreKit updates from launch.
-        manager.start()
+        manager.start()                          // listens for Transaction.updates, as the app does from launch
+        let updates = RevocationRecorder(productID: productID)   // did StoreKit emit the refund as an update?
         try await buy(manager)
         assertEverythingUnlocked(manager)
         let transaction = try XCTUnwrap(session.allTransactions().first { $0.productIdentifier == productID })
         try session.refundTransaction(identifier: transaction.identifier)
-        // StoreKit applies the refund a moment later: a read straight after
-        // refundTransaction can still show the purchase. On Xcode Cloud the
-        // test environment did not report it through Transaction.updates
-        // within 10 s, but a re-read did see it. The app re-reads whenever it
-        // returns to the foreground (and at launch), so do that, for up to 10 s.
-        let deadline = Date().addingTimeInterval(10)
-        while manager.verifiedLevel != .starter && Date() < deadline {
-            try await Task.sleep(nanoseconds: 250_000_000)
-            try await step("re-reading entitlements after the refund") { await manager.refreshEntitlements() }
+
+        // 1. StoreKit applies the refund a moment after refundTransaction
+        //    returns. Wait (at most 10 s) for StoreKit's own state, not the app's.
+        let refunded = try await step("waiting for StoreKit to show the refund") {
+            await StoreKitState.waitUntil(within: 10) { await StoreKitState.showsRefund(self.productID) }
         }
-        XCTAssertEqual(manager.verifiedLevel, .starter, "the refund locks the game within 10 s")
-        assertFreeTier(manager)
-        XCTAssertTrue(manager.wasRefunded, "Parents explains why the game is locked again")
-        // Re-reading later (returning to the app) keeps it locked.
-        await manager.refreshEntitlements()
+        XCTAssertTrue(refunded, "StoreKit shows the refund (newest transaction revoked, not in current entitlements)")
+
+        // 2. If StoreKit reported the refund through Transaction.updates, the
+        //    app's own listener must lock the game with no other help.
+        let emitted = try await step("waiting for a refund update") {
+            await StoreKitState.waitUntil(within: 2) { updates.sawRevocation }
+        }
+        if emitted {
+            let locked = try await step("the app handling the refund update") {
+                await StoreKitState.waitUntil(within: 2) { manager.verifiedLevel == .starter }
+            }
+            XCTAssertTrue(locked, "the app locks the game when StoreKit reports the refund")
+            XCTAssertTrue(manager.wasRefunded, "Parents explains why the game is locked again")
+        } else {
+            print("PurchaseTests: StoreKit's test session did not emit the refund through Transaction.updates; only the re-read path is checked.")
+        }
+
+        // 3. Returning to the app (or a launch) re-reads: locked at once,
+        //    Classic 6 and 12 still free, and Parents explains why.
+        try await step("re-reading entitlements after the refund") { await manager.refreshEntitlements() }
         assertFreeTier(manager)
         XCTAssertTrue(manager.wasRefunded, "Parents explains why the game is locked again")
         // A relaunch after the refund stays locked.
         let relaunched = PurchaseManager(productID: productID, cacheStore: EntitlementCacheStore(defaults: defaults))
-        await relaunched.refreshEntitlements()
+        try await step("reading entitlements after a relaunch") { await relaunched.refreshEntitlements() }
         XCTAssertEqual(relaunched.verifiedLevel, .starter)
+        XCTAssertTrue(relaunched.wasRefunded)
     }
 
     func testNoPurchaseMeansFree() async throws {
@@ -636,5 +654,65 @@ private final class ResumeOnce<T>: @unchecked Sendable {
         continuation = nil
         lock.unlock()
         pending?.resume(returning: value)
+    }
+}
+
+/// What StoreKit itself currently reports for the unlock (not the app's view).
+/// Tests wait on these observable StoreKit outcomes before asserting the app.
+@MainActor
+enum StoreKitState {
+    /// A verified, non-revoked unlock is in the current entitlements.
+    static func ownsUnlock(_ productID: String) async -> Bool {
+        for await result in StoreKit.Transaction.currentEntitlements {
+            if case .verified(let t) = result, t.productID == productID, t.revocationDate == nil { return true }
+        }
+        return false
+    }
+
+    /// The newest verified transaction is revoked and nothing active is left.
+    static func showsRefund(_ productID: String) async -> Bool {
+        guard case .verified(let latest)? = await StoreKit.Transaction.latest(for: productID),
+              latest.revocationDate != nil else { return false }
+        return await !ownsUnlock(productID)
+    }
+
+    /// Re-checks `condition` every 100 ms; false if still unmet after `within` s.
+    static func waitUntil(within seconds: Double, _ condition: () async -> Bool) async -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        while true {
+            if await condition() { return true }
+            if Date() >= deadline { return false }
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+    }
+}
+
+/// The test's own `Transaction.updates` listener: records whether StoreKit
+/// emitted a revoked transaction for the unlock. Stops when released.
+final class RevocationRecorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var seen = false
+    private var task: Task<Void, Never>?
+
+    init(productID: String) {
+        task = Task.detached { [weak self] in
+            for await update in StoreKit.Transaction.updates {
+                guard let self else { return }
+                if case .verified(let t) = update, t.productID == productID, t.revocationDate != nil {
+                    self.markSeen()
+                }
+            }
+        }
+    }
+
+    deinit { task?.cancel() }
+
+    private func markSeen() {
+        lock.lock(); seen = true; lock.unlock()
+    }
+
+    var sawRevocation: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return seen
     }
 }
