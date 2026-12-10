@@ -78,8 +78,12 @@ final class AppModel {
         self.configuration = configuration
         self.now = now
         self.season = season
-        theme = ThemeResolver.theme(preference: settings.themePreference, date: now(), season: season,
-                                    christmasAvailable: configuration.christmasLookAvailable)
+        // Worked out into a local first: under @Observable, `theme` is a
+        // computed property, so it cannot be read until every stored
+        // property is set (the music below needs it earlier than that).
+        let initialTheme = ThemeResolver.theme(preference: settings.themePreference, date: now(), season: season,
+                                               christmasAvailable: configuration.christmasLookAvailable)
+        theme = initialTheme
         // The opening video plays once per launch (never when returning from a
         // board); without the file, the app goes straight on.
         // Every launch (first launch included) then goes straight to Home.
@@ -93,7 +97,7 @@ final class AppModel {
         audio = AudioManager(isEnabled: settings.soundEnabled, voiceEnabled: settings.voiceEnabled,
                              musicEnabled: settings.musicEnabled, sessionController: audioSession)
         audio.isMuted = settings.allSoundMuted
-        audio.music.setTheme(theme)
+        audio.music.setTheme(initialTheme)
 
         if let history {
             self.history = history

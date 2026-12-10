@@ -39,11 +39,11 @@ enum AppTestSupport {
 
     /// A fixed date outside the Christmas season (15 June 2027, noon in
     /// Bangkok), so tests see the Normal look whatever day they run.
-    static let outOfSeason = bangkok(2027, 6, 15, 12)
+    nonisolated static let outOfSeason = bangkok(2027, 6, 15, 12)
     /// A fixed date inside the season (10 December 2026, noon in Bangkok).
-    static let inSeason = bangkok(2026, 12, 10, 12)
+    nonisolated static let inSeason = bangkok(2026, 12, 10, 12)
 
-    static func bangkok(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0) -> Date {
+    nonisolated static func bangkok(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0) -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Bangkok")!
         return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
