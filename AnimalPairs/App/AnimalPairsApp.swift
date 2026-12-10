@@ -58,9 +58,14 @@ struct RootView: View {
             WarmBackground()
         case .christmas:
             let place = christmasPlace
-            ChristmasBackdrop(place: place)
-                .id(place)
-                .transition(.opacity)
+            ZStack {
+                ChristmasBackdrop(place: place)
+                // Holly in two corners of the setup screen, behind its
+                // controls (Results has its own; the board stays clear).
+                if model.route == .setup { HollyCorners().opacity(0.9) }
+            }
+            .id(place)
+            .transition(.opacity)
         }
     }
 

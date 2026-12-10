@@ -241,14 +241,17 @@ enum CardAccessibility {
     }
 }
 
-/// The same supplied artwork on the back of every card, so the back never
-/// hints at what is underneath.
+/// The same supplied artwork on the back of every card (per look), so the
+/// back never hints at what is underneath.
 private struct CardBack: View {
     let corner: CGFloat
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
-        Image(BrandGraphic.cardBack)
+        // Christmas: the snowy felt card (aspect 0.709, fitted inside the
+        // same card frame, never stretched). Normal: the 1.0 card back.
+        Image(BrandGraphic.cardBack(for: theme))
             .resizable()
             .interpolation(.high)
             .aspectRatio(contentMode: .fit)

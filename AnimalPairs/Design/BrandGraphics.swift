@@ -1,3 +1,4 @@
+import AnimalPairsCore
 import SwiftUI
 
 /// Image-set names of the supplied interface graphics (Assets.xcassets/UI),
@@ -7,9 +8,17 @@ enum BrandGraphic {
     static let groupAnimals = "home_group_animals"
     static let trophy = "results_trophy"
     static let cardBack = "card_back"
+    /// The Christmas look's card back (Assets.xcassets/Christmas, built by
+    /// Tools/artwork/build_christmas_theme.py from the supplied felt card).
+    static let christmasCardBack = "xmas_card_back"
     static let corners = ["decor_corner_top_left", "decor_corner_top_right",
                           "decor_corner_bottom_left", "decor_corner_bottom_right"]
     static var all: [String] { [wordmark, groupAnimals, trophy, cardBack] + corners }
+
+    /// The same back on every card of a board, so it never hints at a face.
+    static func cardBack(for theme: AppTheme) -> String {
+        theme == .christmas ? christmasCardBack : cardBack
+    }
 }
 
 /// The "Animal Pairs" wordmark; VoiceOver reads the app name as a heading.

@@ -464,17 +464,26 @@ final class AppFlowTests: XCTestCase {
     }
 
     func testEveryChristmasImageIsInTheAssetCatalog() throws {
-        var names = ["xmas_bg_menu_tall", "xmas_bg_menu_wide", "xmas_wordmark", "xmas_bg_board", "xmas_bg_results", "xmas_tree", "xmas_holly_corner"]
+        var names = ["xmas_bg_menu_tall", "xmas_bg_menu_wide", "xmas_wordmark", "xmas_bg_board", "xmas_bg_results", "xmas_tree", "xmas_holly_corner", "xmas_card_back"]
         names += ["momo", "iris", "nori", "sprout", "mochi", "sunny", "maple", "clover", "rusty", "pebble"].map { "xmas_home_\($0)" }
         for name in names {
             let image = try XCTUnwrap(UIImage(named: name), "\(name) is missing")
             XCTAssertGreaterThan(image.size.width, 100, name)
         }
-        for name in ["xmas_tree", "xmas_holly_corner", "xmas_home_iris", "xmas_wordmark"] {
+        for name in ["xmas_tree", "xmas_holly_corner", "xmas_home_iris", "xmas_wordmark", "xmas_card_back"] {
             let alpha = UIImage(named: name)?.cgImage?.alphaInfo
             XCTAssertTrue(alpha != CGImageAlphaInfo.none && alpha != .noneSkipLast && alpha != .noneSkipFirst,
                           "\(name) keeps its transparency")
         }
+    }
+
+    func testEachLookHasOneCardBackForEveryCard() throws {
+        XCTAssertEqual(BrandGraphic.cardBack(for: .classic), "card_back", "the 1.0 back in the Normal look")
+        XCTAssertEqual(BrandGraphic.cardBack(for: .christmas), "xmas_card_back")
+        let back = try XCTUnwrap(UIImage(named: BrandGraphic.cardBack(for: .christmas)))
+        // Fitted inside the card frame: close to its proportions, so the
+        // face and back line up when a card flips.
+        XCTAssertEqual(back.size.width / back.size.height, CardGeometry.aspect, accuracy: 0.04)
     }
 
     func testCategoriesOnTheFreeTier() throws {

@@ -11,6 +11,7 @@ Sources (supplied art, never redrawn):
   Design/Reference/Supplied/Christmas/bg_results.png  -> xmas_bg_results  (results)
   Design/Reference/Supplied/Christmas/tree.png        -> xmas_tree        (shown at 50 % opacity)
   Design/Reference/Supplied/Christmas/Decorations/holly_corner.png -> xmas_holly_corner
+  Design/Reference/Supplied/Christmas/card_back.webp  -> xmas_card_back   (back of every card, Christmas look)
   Design/Reference/Supplied/<id>_santa.png            -> xmas_home_<id>   (Home characters)
 
 The backgrounds are opaque paintings (9:16, 16:9 and 3:4), so they are stored as JPEG
@@ -44,6 +45,7 @@ WORDMARK_MAX_SIDE = 1600     # as the everyday wordmark
 HOME_MAX_SIDE = 1024
 TREE_MAX_SIDE = 1024
 DECOR_MAX_SIDE = 640
+CARD_BACK_MAX_SIDE = 1024    # as the everyday card_back
 
 
 def write_set(name: str, filename: str) -> Path:
@@ -85,6 +87,7 @@ def main() -> None:
 
     for name, source, side in (("xmas_tree", SOURCE / "tree.png", TREE_MAX_SIDE),
                                ("xmas_holly_corner", SOURCE / "Decorations/holly_corner.png", DECOR_MAX_SIDE),
+                               ("xmas_card_back", SOURCE / "card_back.webp", CARD_BACK_MAX_SIDE),
                                ("xmas_wordmark", SOURCE / "wordmark.png", WORDMARK_MAX_SIDE)):
         image = trimmed(source, side)
         out = write_set(name, f"{name}.png")

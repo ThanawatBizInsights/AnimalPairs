@@ -34,6 +34,40 @@ final class CategoryTests: XCTestCase {
         XCTAssertEqual(catalog.categoryArtworks(.sports, for: full).count, 20, "football and golf")
     }
 
+    /// Every Santa card belongs to the animal it is named after, and on an
+    /// Exact Pose Christmas board Santa Momo never pairs with everyday Momo:
+    /// only the two identical pictures match.
+    func testSantaCardsKeepTheirAnimalAndNeverPairWithAnotherPose() throws {
+        let catalog = try bundledCatalog()
+        let santa = catalog.manifest.artworks.filter { $0.poseID == "santa" }
+        XCTAssertEqual(santa.count, 10)
+        for art in santa {
+            XCTAssertEqual(art.assetID.rawValue, "\(art.characterID.rawValue).santa")
+            XCTAssertEqual(art.resourceName, "\(art.characterID.rawValue)_santa")
+            XCTAssertEqual(art.accessibilityKey, "art.\(art.characterID.rawValue).santa")
+        }
+        let full = ContentAccessPolicy(level: .fullGame)
+        var sawBothPoses = false
+        for seed in 0..<40 {
+            var rng = SeededGenerator(seed: UInt64(seed))
+            let config = GameConfiguration(mode: .exactPose, boardSize: .twelve, category: .christmas)
+            let tiles = try DeckBuilder.makeBoard(configuration: config, catalog: catalog, policy: full, using: &rng)
+            for a in tiles {
+                for b in tiles where a.id != b.id {
+                    guard let artA = catalog.artwork(a.pairKey), let artB = catalog.artwork(b.pairKey),
+                          artA.characterID == artB.characterID else { continue }
+                    if artA.poseID != artB.poseID {
+                        sawBothPoses = true
+                        XCTAssertNotEqual(a.pairKey, b.pairKey, "different poses never match (seed \(seed))")
+                    } else {
+                        XCTAssertEqual(a.pairKey, b.pairKey, "the same picture always matches (seed \(seed))")
+                    }
+                }
+            }
+        }
+        XCTAssertTrue(sawBothPoses, "Exact Pose Christmas boards show some animals in Santa and everyday poses")
+    }
+
     /// Animal Friends must deal exactly what version 1.0 dealt: Christmas and
     /// violin pictures never appear on an Animal Friends board.
     func testAnimalFriendsBoardsNeverShowTheNewPictures() throws {
