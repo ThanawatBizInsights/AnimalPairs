@@ -256,6 +256,43 @@ final class PurchaseTests: XCTestCase {
         try await step("handling the purchase result", file: file, line: line) { await manager.handle(result: result) }
     }
 
+    /// A completed purchase, delivered to the app exactly as `purchase()`
+    /// delivers one: the StoreKit test session buys the product
+    /// (`buyProduct`), and the app's `handle(result:)` gets StoreKit's own
+    /// verified transaction for it.
+    ///
+    /// For tests about what the app does with a purchase (unlock, relaunch,
+    /// reinstall, offline launch, refund). On Xcode Cloud, `product.purchase()`
+    /// did not return in a test app launched before the test session existed
+    /// (builds 20-22) while `buyProduct` always did. Ask to Buy and a failed
+    /// purchase are StoreKit's purchase behaviour itself, so those tests keep
+    /// `buy(_:)`.
+    private func buyThroughTestSession(_ manager: PurchaseManager,
+                                       file: StaticString = #filePath, line: UInt = #line) async throws {
+        let bought = try await step("the test session's purchase", file: file, line: line) {
+            try await self.session.buyProduct(identifier: self.productID)
+        }
+        // StoreKit's verified record of that same transaction (max 10 s).
+        let verified = try await step("StoreKit's verified transaction for the purchase", file: file, line: line) {
+            () async -> VerificationResult<StoreKit.Transaction>? in
+            let deadline = Date().addingTimeInterval(10)
+            while true {
+                let latest = await StoreKit.Transaction.latest(for: self.productID)
+                if case .verified(let transaction)? = latest, transaction.id == bought.id { return latest }
+                if Date() >= deadline { return nil }
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+        }
+        guard let verified else {
+            XCTFail("StoreKit had no verified transaction \(bought.id) for the purchase within 10 s. \(Self.hostState())",
+                    file: file, line: line)
+            throw StoreKitPreconditionNotMet()
+        }
+        try await step("handling the purchase result", file: file, line: line) {
+            await manager.handle(result: .success(verified))
+        }
+    }
+
     private func policy(_ manager: PurchaseManager) -> ContentAccessPolicy {
         ContentAccessPolicy(level: manager.accessLevel)
     }
@@ -301,7 +338,7 @@ final class PurchaseTests: XCTestCase {
 
     func testPurchaseUnlocksEverythingAndSurvivesARelaunch() async throws {
         let manager = try await makeManager()
-        try await buy(manager)
+        try await buyThroughTestSession(manager)
         XCTAssertEqual(manager.flowState, .purchased)
         assertEverythingUnlocked(manager)
 
@@ -315,7 +352,7 @@ final class PurchaseTests: XCTestCase {
 
     func testAnotherDeviceOrReinstallWithTheSameAppleAccountIsUnlockedWithoutRestore() async throws {
         let manager = try await makeManager()
-        try await buy(manager)
+        try await buyThroughTestSession(manager)
         // StoreKit records the purchase asynchronously. Wait for StoreKit
         // itself (not the app) to list it, so the next read is not racing it.
         try await waitUntilStoreKitListsThePurchase()
@@ -360,7 +397,7 @@ final class PurchaseTests: XCTestCase {
         let manager = try await makeManager()
         manager.start()                          // listens for Transaction.updates, as the app does from launch
         let updates = RevocationRecorder(productID: productID)   // did StoreKit emit the refund as an update?
-        try await buy(manager)
+        try await buyThroughTestSession(manager)
         assertEverythingUnlocked(manager)
         let transaction = try XCTUnwrap(session.allTransactions().first { $0.productIdentifier == productID })
         try session.refundTransaction(identifier: transaction.identifier)
@@ -473,7 +510,7 @@ final class PurchaseTests: XCTestCase {
 
     func testOfflineLaunchKeepsAVerifiedUnlockUntilStoreKitAnswers() async throws {
         let manager = try await makeManager()
-        try await buy(manager)
+        try await buyThroughTestSession(manager)
         XCTAssertEqual(manager.verifiedLevel, .fullGame)
         // Before (or without) a StoreKit answer, only a previously verified unlock is honoured.
         let offline = PurchaseManager(productID: productID, cacheStore: EntitlementCacheStore(defaults: defaults))
@@ -513,7 +550,7 @@ final class PurchaseTests: XCTestCase {
 
     func testRestoreAfterARefundSaysSo() async throws {
         let manager = try await makeManager()
-        try await buy(manager)
+        try await buyThroughTestSession(manager)
         let transaction = try XCTUnwrap(session.allTransactions().first { $0.productIdentifier == productID })
         try session.refundTransaction(identifier: transaction.identifier)
         try await step("Restore (AppStore.sync)") { await manager.restore() }
