@@ -240,8 +240,15 @@ final class PurchaseManager {
             let result = try await action(product)
             await handle(result: result)
         } catch {
-            flowState = Self.flowState(for: error)
+            handlePurchaseError(error)
         }
+    }
+
+    /// What the Buy button does when StoreKit's purchase throws (failed,
+    /// unavailable, no network): Parents shows why; access is unchanged.
+    /// Its own method only so tests can run this exact path.
+    func handlePurchaseError(_ error: Error) {
+        flowState = Self.flowState(for: error)
     }
 
     func handle(result: Product.PurchaseResult) async {

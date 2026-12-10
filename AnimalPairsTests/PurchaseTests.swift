@@ -62,7 +62,7 @@ final class PurchaseTests: XCTestCase {
         // Optional: if setUp failed before the session existed, tearDown must
         // not crash the test host (that crash was reported as a second failure).
         if let session {
-            try? await session.setSimulatedError(nil, forAPI: .purchase)   // set by testFailedTransactionStaysLocked
+            try? await session.setSimulatedError(nil, forAPI: .purchase)   // no test sets one now; kept as a reset
             session.askToBuyEnabled = false
             session.clearTransactions()
         }
@@ -87,20 +87,33 @@ final class PurchaseTests: XCTestCase {
     // time allowance. (That is how build 20 showed that only the test
     // process's first run failed: see StoreKitTestEnvironment.)
 
-    struct StepTimedOut: Error {}
+    /// Thrown, not also XCTFail'd: XCTest records a thrown error as the
+    /// test's failure, so each timeout is reported once, with this message.
+    struct StepTimedOut: Error, CustomStringConvertible {
+        let description: String
+    }
     /// A StoreKit precondition (e.g. "StoreKit lists the purchase") was not
     /// met; the test stops there rather than asserting on a wrong premise.
-    struct StoreKitPreconditionNotMet: Error {}
+    /// Reported once, like StepTimedOut.
+    struct StoreKitPreconditionNotMet: Error, CustomStringConvertible {
+        let description: String
+    }
 
-    /// Runs `operation`; if it has not finished within `seconds`, fails the
-    /// test naming `what` and throws.
+    /// "PurchaseTests.swift:372", for messages of thrown errors (XCTest
+    /// reports those where they were thrown, not where the step was called).
+    private static func callSite(_ file: StaticString, _ line: UInt) -> String {
+        "\(("\(file)" as NSString).lastPathComponent):\(line)"
+    }
+
+    /// Runs `operation`; if it has not finished within `seconds`, throws
+    /// StepTimedOut naming `what`, where it was called and the test app's state.
     ///
     /// A timed-out operation is cancelled, but StoreKit's `purchase()` and
     /// `AppStore.sync()` are not documented to stop when their task is
     /// cancelled, so it is treated as still running: it is recorded in
     /// `abandonedCalls`, and the next test's setUp waits for it before
     /// clearing StoreKit (see `settleAbandonedCalls`).
-    private func step<T>(_ what: String, within seconds: Double = 30, recordTimeout: Bool = true,
+    private func step<T>(_ what: String, within seconds: Double = 30,
                          file: StaticString = #filePath, line: UInt = #line,
                          _ operation: @escaping @MainActor () async throws -> T) async throws -> T {
         let done = CallFinished()
@@ -119,11 +132,9 @@ final class PurchaseTests: XCTestCase {
         guard let outcome else {
             work?.cancel()
             Self.abandonedCalls.append(AbandonedCall(label: "\(name): \(what)", finished: done))
-            if recordTimeout {
-                XCTFail("StoreKit step did not finish within \(Int(seconds)) s: \(what). \(Self.hostState())",
-                        file: file, line: line)
-            }
-            throw StepTimedOut()
+            throw StepTimedOut(description: "StoreKit step did not finish within \(Int(seconds)) s: \(what) "
+                               + "(called at \(Self.callSite(file, line))). It was cancelled but may still be "
+                               + "running in StoreKit. \(Self.hostState())")
         }
         return try outcome.get()
     }
@@ -133,9 +144,11 @@ final class PurchaseTests: XCTestCase {
 
     /// Before a test clears StoreKit: waits (once, at most 30 s) for calls
     /// earlier tests abandoned. A call that finishes in that time is cleared
-    /// away with its result. One that is still running cannot be stopped, so
-    /// this test fails once, naming it, instead of failing later for a reason
-    /// that is not its own.
+    /// away with its result. One that is still running cannot be stopped; the
+    /// test that abandoned it has already failed saying so, and this test is
+    /// not failed for it (build 23 blamed unrelated tests). If it does
+    /// interfere, setUp's "StoreKit shows no purchase" check or this test's
+    /// own assertions report that.
     private func settleAbandonedCalls() async {
         Self.abandonedCalls.removeAll { $0.finished.value }
         let unreported = Self.abandonedCalls.filter { !$0.reported }
@@ -143,30 +156,9 @@ final class PurchaseTests: XCTestCase {
         _ = await StoreKitState.waitUntil(within: 30) { unreported.allSatisfy { $0.finished.value } }
         for call in unreported where !call.finished.value {
             call.reported = true
-            XCTFail("""
-                A StoreKit call an earlier test abandoned is still running: \(call.label). \
-                It was cancelled, but StoreKit may still complete it during this or a later test.
-                """)
+            print("PurchaseTests: \(name) starts while a StoreKit call an earlier test abandoned is still running: \(call.label)")
         }
         Self.abandonedCalls.removeAll { $0.finished.value }
-    }
-
-    /// The test app's foreground-active window scene, waited for at most
-    /// 30 s; fails naming the app and scene states if there is none.
-    private func waitForForegroundScene(file: StaticString = #filePath, line: UInt = #line) async throws -> UIWindowScene {
-        func activeScene() -> UIWindowScene? {
-            UIApplication.shared.connectedScenes
-                .first { $0.activationState == .foregroundActive } as? UIWindowScene
-        }
-        if let scene = activeScene() { return scene }
-        let appeared = await StoreKitState.waitUntil(within: 30) { activeScene() != nil }
-        guard appeared, let scene = activeScene() else {
-            XCTFail("The test app has no foreground-active scene after 30 s, and StoreKit purchases need one: \(Self.hostState())",
-                    file: file, line: line)
-            throw StoreKitPreconditionNotMet()
-        }
-        print("PurchaseTests: the test app became foreground-active only after waiting: \(Self.hostState())")
-        return scene
     }
 
     /// The test app's state for failure messages: application state, every
@@ -214,9 +206,10 @@ final class PurchaseTests: XCTestCase {
             case .unverified?: newest = "unverified"
             case nil: newest = "none"
             }
-            XCTFail("StoreKit did not list the purchase in its current entitlements within 10 s "
-                    + "(newest transaction for the product: \(newest)). \(Self.hostState())", file: file, line: line)
-            throw StoreKitPreconditionNotMet()
+            throw StoreKitPreconditionNotMet(description:
+                "StoreKit did not list the purchase in its current entitlements within 10 s "
+                + "(newest transaction for the product: \(newest); called at \(Self.callSite(file, line))). "
+                + Self.hostState())
         }
     }
 
@@ -229,8 +222,9 @@ final class PurchaseTests: XCTestCase {
         let productID = productID
         for attempt in 1...2 {
             do {
-                _ = try await step("StoreKit's first product request (attempt \(attempt))", within: 30,
-                                   recordTimeout: attempt == 2) { try await Product.products(for: [productID]) }
+                _ = try await step("StoreKit's first product request (attempt \(attempt))", within: 30) {
+                    try await Product.products(for: [productID])
+                }
                 Self.storeKitAnswered = true
                 if attempt == 2 { print("PurchaseTests: StoreKit did not answer its first product request within 30 s; the second answered.") }
                 return
@@ -240,22 +234,6 @@ final class PurchaseTests: XCTestCase {
         }
     }
 
-    private func buy(_ manager: PurchaseManager, file: StaticString = #filePath, line: UInt = #line) async throws {
-        let product = try XCTUnwrap(manager.product, file: file, line: line)
-        // StoreKit handles a purchase for an app in the foreground. On Xcode
-        // Cloud, product.purchase() never returned in the test app's first
-        // process (even with a simulated purchase error) and always returned
-        // after XCTest relaunched it. Check the precondition first, so a test
-        // app that is not foreground-active fails here, saying so.
-        let scene = try await waitForForegroundScene(file: file, line: line)
-        _ = scene
-        // Plain purchase(): with purchase(confirmIn:) no purchase returned in
-        // any test process on Xcode Cloud (build 22), even where purchase()
-        // had returned (build 21).
-        let result = try await step("the purchase", file: file, line: line) { try await product.purchase() }
-        try await step("handling the purchase result", file: file, line: line) { await manager.handle(result: result) }
-    }
-
     /// A completed purchase, delivered to the app exactly as `purchase()`
     /// delivers one: the StoreKit test session buys the product
     /// (`buyProduct`), and the app's `handle(result:)` gets StoreKit's own
@@ -263,10 +241,10 @@ final class PurchaseTests: XCTestCase {
     ///
     /// For tests about what the app does with a purchase (unlock, relaunch,
     /// reinstall, offline launch, refund). On Xcode Cloud, `product.purchase()`
-    /// did not return in a test app launched before the test session existed
-    /// (builds 20-22) while `buyProduct` always did. Ask to Buy and a failed
-    /// purchase are StoreKit's purchase behaviour itself, so those tests keep
-    /// `buy(_:)`.
+    /// never returned in the test app (builds 20-23, even with a simulated
+    /// error), while `buyProduct` always did. Ask to Buy and a failed
+    /// purchase are tested through the app's own handling of StoreKit's
+    /// result and error (see those tests).
     private func buyThroughTestSession(_ manager: PurchaseManager,
                                        file: StaticString = #filePath, line: UInt = #line) async throws {
         let bought = try await step("the test session's purchase", file: file, line: line) {
@@ -284,9 +262,9 @@ final class PurchaseTests: XCTestCase {
             }
         }
         guard let verified else {
-            XCTFail("StoreKit had no verified transaction \(bought.id) for the purchase within 10 s. \(Self.hostState())",
-                    file: file, line: line)
-            throw StoreKitPreconditionNotMet()
+            throw StoreKitPreconditionNotMet(description:
+                "StoreKit had no verified transaction \(bought.id) for the purchase within 10 s "
+                + "(called at \(Self.callSite(file, line))). " + Self.hostState())
         }
         try await step("handling the purchase result", file: file, line: line) {
             await manager.handle(result: .success(verified))
@@ -366,12 +344,38 @@ final class PurchaseTests: XCTestCase {
         XCTAssertEqual(otherDevice.flowState, .idle, "nothing was shown or asked")
     }
 
+    /// StoreKit's answer to a purchase awaiting a parent's Ask to Buy
+    /// approval, handled as the Buy button handles it: pending, still locked.
     func testAskToBuyIsPendingAndStaysLocked() async throws {
-        session.askToBuyEnabled = true
         let manager = try await makeManager()
-        try await buy(manager)
+        await manager.handle(result: .pending)
         XCTAssertEqual(manager.flowState, .pendingApproval)
         assertFreeTier(manager)
+        // Re-reading (e.g. returning to the app) finds nothing verified yet.
+        try await step("re-reading entitlements while approval is pending") { await manager.refreshEntitlements() }
+        XCTAssertEqual(manager.flowState, .pendingApproval)
+        assertFreeTier(manager)
+    }
+
+    /// NOT an Ask to Buy approval test: the StoreKit test session cannot be
+    /// relied on here to create and approve a real pending Ask to Buy
+    /// transaction. This checks what the app does when, while a purchase is
+    /// pending, a verified transaction for the unlock is delivered later
+    /// through Transaction.updates (the test session buys it): it unlocks and
+    /// reports the purchase.
+    func testVerifiedTransactionDeliveredLaterUnlocksAPendingPurchase() async throws {
+        let manager = try await makeManager()
+        manager.start()                                   // the app listens for Transaction.updates from launch
+        await manager.handle(result: .pending)
+        XCTAssertEqual(manager.flowState, .pendingApproval)
+        try await step("the test session's purchase, delivered later") {
+            _ = try await self.session.buyProduct(identifier: self.productID)
+        }
+        let delivered = try await step("the app receiving it through Transaction.updates") {
+            await StoreKitState.waitUntil(within: 10) { manager.flowState == .purchased }
+        }
+        XCTAssertTrue(delivered, "the verified transaction delivered later unlocks the pending purchase (state: \(manager.flowState))")
+        assertEverythingUnlocked(manager)
     }
 
     func testCancelledPurchaseStaysLocked() async throws {
@@ -381,16 +385,19 @@ final class PurchaseTests: XCTestCase {
         assertFreeTier(manager)
     }
 
+    /// A purchase StoreKit fails (what the old failTransactionsEnabled and a
+    /// simulated `.generic(.unknown)` purchase error produce), through the
+    /// Buy button's own error handling: reported as failed, still locked.
     func testFailedTransactionStaysLocked() async throws {
-        // Every purchase fails, as with the old failTransactionsEnabled.
-        try await session.setSimulatedError(.generic(.unknown), forAPI: .purchase)
         let manager = try await makeManager()
-        do {
-            try await buy(manager)
-        } catch {
-            XCTAssertNotEqual(manager.flowState, .purchased)
+        manager.handlePurchaseError(StoreKitError.unknown)
+        guard case .failed = manager.flowState else {
+            return XCTFail("a failed purchase is reported as failed, not \(manager.flowState)")
         }
+        XCTAssertNotEqual(manager.verifiedLevel, .fullGame)
         assertFreeTier(manager)
+        let owned = await StoreKitState.ownsUnlock(productID)
+        XCTAssertFalse(owned, "nothing was bought")
     }
 
     func testRefundRevokesAccess() async throws {
