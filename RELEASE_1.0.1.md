@@ -322,6 +322,13 @@ The Normal look is unchanged: Home, Setup and playing share `music_playground`, 
 * listening to the music;
 * StoreKit.
 
+### Xcode Cloud test runs (10 Dec)
+| Commit | What it fixed | Cloud result |
+|---|---|---|
+| `8f12fb2` | `await` inside XCTest assertions (compile errors) | built; tests failed (StoreKit file, wiggle, history, language) |
+| `4d1d804` | StoreKit test file in the test bundle, tearDown crash, wiggle turns, history trimming, duplicate `en` | built; `testRefundRevokesAccess` failed, `testAnotherDevice…` hung 10 min |
+| `7031826` | refunds lock even if StoreKit's reads lag; test host starts nothing; isolated purchase cache in tests; 2-minute purchase-test limit | pending (this note's commit starts the run) |
+
 ## 7. Get it onto your Mac
 
 **From GitHub (simplest):**
