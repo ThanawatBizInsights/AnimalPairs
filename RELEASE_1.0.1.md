@@ -329,7 +329,8 @@ The Normal look is unchanged: Home, Setup and playing share `music_playground`, 
 | `4d1d804` | StoreKit test file in the test bundle, tearDown crash, wiggle turns, history trimming, duplicate `en` | built; `testRefundRevokesAccess` failed, `testAnotherDevice…` hung 10 min |
 | `7031826` (run on `4d52b8d`, build 19) | refunds lock even if StoreKit's reads lag; test host starts nothing; isolated purchase cache in tests; 2-minute purchase-test limit | `testAnotherDevice…` hit the 2-minute limit; `testRefundRevokesAccess` asserted before StoreKit had applied the refund |
 | `d03bd37` + `882f5a0` (build 20) | each StoreKit step bounded and named; tests wait on StoreKit's own state (purchase listed, refund applied) | refund test passed; the first 5 purchase tests failed (purchase never returned, `buyProduct` not seen, Restore hung) until XCTest restarted the test app, then every StoreKit test passed |
-| this commit | one `SKTestSession` for the whole test process, created before its first StoreKit call (`StoreKitTestEnvironment`) | pending |
+| `deb43a7` | one `SKTestSession` for the whole test process, created before its first StoreKit call (`StoreKitTestEnvironment`) | not run on Xcode Cloud yet |
+| this commit | a timed-out StoreKit call is waited for (or reported) before the next test clears StoreKit; Restore calls bounded; tests wait for StoreKit to list a `buyProduct` purchase, and the paid-save tests confirm owner / non-owner before asserting; Ask to Buy reset every test | not run on Xcode Cloud yet: test locally first (section 7) |
 
 ## 7. Get it onto your Mac
 
