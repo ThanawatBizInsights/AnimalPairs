@@ -43,6 +43,9 @@ enum AppTestSupport {
     /// App Store price lookup. It still reads StoreKit's verified
     /// entitlements, as the app does.
     static func freeTierPurchases() -> PurchaseManager {
+        // Before anything in this process touches StoreKit (start() reads
+        // Transaction.updates): see StoreKitTestEnvironment.
+        StoreKitTestEnvironment.activateOrFail()
         let manager = PurchaseManager(productID: AppConfiguration.defaultFullUnlockProductID,
                                       cacheStore: EntitlementCacheStore(defaults: isolatedDefaults()),
                                       lookupProduct: { _ in nil })

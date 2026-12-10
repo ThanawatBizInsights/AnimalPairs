@@ -24,9 +24,11 @@ final class PurchaseTests: XCTestCase {
         // run on a machine without the source tree: Xcode Cloud builds for
         // testing on one machine and runs the tests on another, so a path
         // built from #filePath does not exist there.
-        let url = try XCTUnwrap(Bundle(for: PurchaseTests.self).url(forResource: "Products", withExtension: "storekit"),
+        let url = try XCTUnwrap(StoreKitTestEnvironment.configurationURL,
                                 "Products.storekit must be in the AnimalPairsTests bundle resources")
-        session = try SKTestSession(contentsOf: url)
+        // The one session for the whole test process, created before its
+        // first StoreKit call (see StoreKitTestEnvironment); reset per test below.
+        session = try StoreKitTestEnvironment.activate()
         let config = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
         let products = config?["products"] as? [[String: Any]] ?? []
         XCTAssertEqual(products.count, 1, "exactly one product")
@@ -52,7 +54,7 @@ final class PurchaseTests: XCTestCase {
             try? await session.setSimulatedError(nil, forAPI: .purchase)   // set by testFailedTransactionStaysLocked
             session.clearTransactions()
         }
-        session = nil
+        session = nil                 // the shared session stays alive for the next test
     }
 
     private func makeManager(defaults custom: UserDefaults? = nil,
@@ -68,11 +70,10 @@ final class PurchaseTests: XCTestCase {
 
     // MARK: Bounded StoreKit steps
     //
-    // On Xcode Cloud the first purchase test on a freshly booted simulator
-    // stopped answering (10 minutes, then the 2-minute limit) while the same
-    // calls passed in every other test. Each StoreKit step now has its own
-    // limit and names itself when it does not finish, instead of the whole
-    // test hanging silently.
+    // Each StoreKit step has its own limit and names itself when it does not
+    // finish, instead of the whole test hanging silently until the execution
+    // time allowance. (That is how build 20 showed that only the test
+    // process's first run failed: see StoreKitTestEnvironment.)
 
     struct StepTimedOut: Error {}
 

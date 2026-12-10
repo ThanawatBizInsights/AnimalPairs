@@ -327,7 +327,9 @@ The Normal look is unchanged: Home, Setup and playing share `music_playground`, 
 |---|---|---|
 | `8f12fb2` | `await` inside XCTest assertions (compile errors) | built; tests failed (StoreKit file, wiggle, history, language) |
 | `4d1d804` | StoreKit test file in the test bundle, tearDown crash, wiggle turns, history trimming, duplicate `en` | built; `testRefundRevokesAccess` failed, `testAnotherDevice…` hung 10 min |
-| `7031826` | refunds lock even if StoreKit's reads lag; test host starts nothing; isolated purchase cache in tests; 2-minute purchase-test limit | pending (this note's commit starts the run) |
+| `7031826` (run on `4d52b8d`, build 19) | refunds lock even if StoreKit's reads lag; test host starts nothing; isolated purchase cache in tests; 2-minute purchase-test limit | `testAnotherDevice…` hit the 2-minute limit; `testRefundRevokesAccess` asserted before StoreKit had applied the refund |
+| `d03bd37` + `882f5a0` (build 20) | each StoreKit step bounded and named; tests wait on StoreKit's own state (purchase listed, refund applied) | refund test passed; the first 5 purchase tests failed (purchase never returned, `buyProduct` not seen, Restore hung) until XCTest restarted the test app, then every StoreKit test passed |
+| this commit | one `SKTestSession` for the whole test process, created before its first StoreKit call (`StoreKitTestEnvironment`) | pending |
 
 ## 7. Get it onto your Mac
 
