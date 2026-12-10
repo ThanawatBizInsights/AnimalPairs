@@ -248,13 +248,11 @@ final class PurchaseTests: XCTestCase {
         // after XCTest relaunched it. Check the precondition first, so a test
         // app that is not foreground-active fails here, saying so.
         let scene = try await waitForForegroundScene(file: file, line: line)
-        // Like the app's PurchaseAction: confirm in the scene that asked.
-        let result = try await step("the purchase", file: file, line: line) { () async throws -> Product.PurchaseResult in
-            if #available(iOS 18.0, *) {
-                return try await product.purchase(confirmIn: scene)
-            }
-            return try await product.purchase()
-        }
+        _ = scene
+        // Plain purchase(): with purchase(confirmIn:) no purchase returned in
+        // any test process on Xcode Cloud (build 22), even where purchase()
+        // had returned (build 21).
+        let result = try await step("the purchase", file: file, line: line) { try await product.purchase() }
         try await step("handling the purchase result", file: file, line: line) { await manager.handle(result: result) }
     }
 
