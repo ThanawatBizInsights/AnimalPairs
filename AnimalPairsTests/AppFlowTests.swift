@@ -158,11 +158,15 @@ final class AppFlowTests: XCTestCase {
     func testBundledOpeningVideoIsTheHighResolutionVersion() async throws {
         let url = try XCTUnwrap(OpeningVideo.url())
         let asset = AVURLAsset(url: url)
-        let video = try XCTUnwrap(try await asset.loadTracks(withMediaType: .video).first)
+        // XCTest's assertion arguments are synchronous autoclosures, so each
+        // async result is awaited first and the finished value is asserted.
+        let videoTracks = try await asset.loadTracks(withMediaType: .video)
+        let video = try XCTUnwrap(videoTracks.first)
         let size = try await video.load(.naturalSize)
         XCTAssertEqual(size.width, 1080)
         XCTAssertEqual(size.height, 1920, "portrait 9:16, shown aspect-fit (never stretched or cropped)")
-        XCTAssertFalse(try await asset.loadTracks(withMediaType: .audio).isEmpty, "the video keeps its soundtrack")
+        let audioTracks = try await asset.loadTracks(withMediaType: .audio)
+        XCTAssertFalse(audioTracks.isEmpty, "the video keeps its soundtrack")
         let seconds = try await asset.load(.duration).seconds
         XCTAssertEqual(seconds, 7.93, accuracy: 0.1)
         XCTAssertLessThan(seconds, OpeningVideo.maximumDuration)
