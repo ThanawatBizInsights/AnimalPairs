@@ -125,9 +125,11 @@ in-app purchase's display name and price.
 
 ## Version 1.0.1 (Christmas update) — not submitted
 
-Built and tested on Xcode Cloud through build 24 (internal TestFlight workflow on branch
-`christmas-1.0.1`); not submitted to App Review. The seasonal-icon change after build 24 is not
-built yet.
+Built and tested on Xcode Cloud (internal TestFlight workflow on branch `christmas-1.0.1`; the
+seasonal-icon commit `7c4fbd1` passed 115/115 tests). Not submitted to App Review. Those builds
+are **Internal Testing Only** and can't be selected for review. The public build needs an Archive
+action with Deployment Preparation **"TestFlight and App Store"**, which gives it a fresh Xcode
+Cloud build number (see [RELEASE_1.0.1.md](RELEASE_1.0.1.md) §9).
 
 What's New draft, **App Review notes for the seasonal Christmas look and icon** (add them
 above the 1.0 notes), the In-App Event draft, screenshots to replace and the

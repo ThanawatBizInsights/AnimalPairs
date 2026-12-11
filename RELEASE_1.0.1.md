@@ -6,7 +6,10 @@ Status (10 Dec 2026):
 * **Build 24** (`d5f7532`) passed every test and archived. The approved 1.0 release branch was never
   changed, merged into or rebuilt.
 * The seasonal-icon change below (date-only look, Christmas alternate icon, no manual Look
-  controls) is **committed locally only**. It has not been pushed, built in Xcode Cloud or uploaded.
+  controls), `7c4fbd1`, was pushed on 10 Dec. Its Test action passed **115/115** with one warning,
+  which comes from Apple's StoreKitTest header (section 6).
+* Every build so far is **TestFlight (Internal Testing Only)** and can't be chosen for App Review.
+  The public build needs Deployment Preparation **"TestFlight and App Store"** (section 9).
 * Nothing has been submitted to App Review.
 
 ## 1. Version 1.0 (approved, live) — preserved and identified
@@ -407,7 +410,40 @@ The Normal look is unchanged: Home, Setup and playing share `music_playground`, 
 | `24c7066` (build 22) | purchases wait for a foreground-active scene and use `purchase(confirmIn:)`; timeouts report the test app's state and process; restore tests no longer pre-wait | the test app was foreground-active every time; with `confirmIn` no purchase returned in any process, so foreground is not the cause and `confirmIn` was reverted (`135b7de`) |
 | `230c15f` (build 23) | (A) `Products.storekit` on the scheme's Test action; (B) the five tests about what the app does with a purchase buy through the test session and hand StoreKit's verified transaction to `handle(result:)` | (B) fixed those five in all 4 runs; (A) changed nothing; Ask to Buy and failed purchase still timed out in `product.purchase()` in every run |
 | `c48382b` + `d5f7532` (build 24) | Ask to Buy: StoreKit's `.pending` result through `handle(result:)` stays locked; a separate test (not an Ask to Buy approval test) checks a verified transaction delivered later through `Transaction.updates` unlocks a pending purchase; failed purchase through the Buy button's error path (`handlePurchaseError`, the only production change); (A) removed; a timeout is reported once (no extra "caught error"), naming where the step was called; a still-running abandoned call no longer fails the next, unrelated test; the StoreKit read that explains a "not listed" failure is bounded (5 s) | **all tests passed; archive succeeded** |
-| (local commit, not pushed) | date-only look, Christmas alternate icon, manual Look controls removed, saved choices deleted | **not built yet** |
+| `7c4fbd1` | date-only look, Christmas alternate icon, manual Look controls removed, saved choices deleted | **Test action 115/115 passed**; 1 warning from Apple's `SKTestTransaction.h` (see below) |
+
+### The one Xcode Cloud warning (StoreKitTest header, 11 Dec)
+`'SKPaymentTransactionState' is deprecated` at `StoreKitTest.framework/Headers/SKTestTransaction.h:34`.
+* **Cause: Apple's SDK, not our code.**
+  * `SKTestTransaction` is a current, non-deprecated StoreKitTest class. Its `state` property, also
+    not deprecated, is declared with the original StoreKit enum `SKPaymentTransactionState`, which
+    Apple deprecated in iOS 18 ("Use PurchaseResult from Product.purchase(confirmIn:options:)").
+  * `StoreKitTest.framework` lives in the platform's Developer frameworks, not in the SDK's system
+    frameworks, so its headers aren't treated as system headers. The warning is printed when the
+    test target builds the StoreKitTest module.
+* **Which code compiles it:** only the test target's `import StoreKitTest`, in
+  `AnimalPairsTests/StoreKitTestEnvironment.swift` and `AnimalPairsTests/PurchaseTests.swift`.
+  Importing the module parses the header whether or not `state` is used. Our tests never read
+  `state`: they use `SKTestTransaction` only via `allTransactions()` → `identifier` /
+  `productIdentifier` for `refundTransaction(identifier:)`. The app target doesn't import StoreKitTest.
+* **Our StoreKit use is all current.**
+  * The app uses StoreKit 2 only: `Product.products`, the SwiftUI purchase action,
+    `Transaction.updates` / `currentEntitlements` / `latest(for:)`, `AppStore.sync()`,
+    `.offerCodeRedemption`. It uses no `SKPayment…`, `SKProduct…` or receipt APIs.
+  * The tests use `SKTestSession` with `buyProduct(identifier:options:)` (iOS 17+), not the
+    deprecated `buyProduct(productIdentifier:)`. They use `setSimulatedError(_:forAPI:)`, not the
+    deprecated `failTransactionsEnabled` / `failureError`. They also use `allTransactions()`,
+    `refundTransaction(identifier:)`, `clearTransactions()`, `resetToDefaultState()`,
+    `askToBuyEnabled` and `disableDialogs`, none of which is deprecated in Apple's current
+    StoreKitTest documentation.
+* **What was not done, on purpose:** no StoreKit test removed, no warning suppressed, no
+  production purchase code changed. Rewriting the refund tests to avoid `SKTestTransaction` would
+  not remove the warning either, because the header is parsed on import.
+* **Newer toolchain:** App Store uploads already require Xcode 26 / the iOS 26 SDK (since 28 Apr
+  2026), so the workflow is on Xcode 26.x. Apple's current documentation still declares
+  `SKTestTransaction.state` with the deprecated type, so no released Xcode is known to remove the
+  warning. A beta Xcode can't produce App Store builds, so the workflow's Xcode should stay on
+  *Latest Release*. Recheck after each Xcode update.
 
 ## 7. Get it onto your Mac
 
@@ -575,6 +611,28 @@ Run it:
       button, so that round is not offered after the app was fully closed; a new round starts normally.
 
 ## 9. App Store (for later — nothing submitted)
+**The public 1.0.1 build: Deployment Preparation "TestFlight and App Store".**
+* Builds 15–24 and the icon build came from the workflow "1.0.1 Christmas – Internal TestFlight",
+  whose Archive action uses **TestFlight (Internal Testing Only)**. App Store Connect marks those
+  builds *Internal*: they can't be added to external groups or **selected for App Review**.
+* For the build you submit, in App Store Connect → Xcode Cloud → Manage Workflows, duplicate that
+  workflow (e.g. "1.0.1 Christmas – App Store"), or edit it, and set:
+  * **Archive** action, iOS, scheme AnimalPairs: **Deployment Preparation → TestFlight and App
+    Store**;
+  * Environment → Xcode **Latest Release** (not a beta);
+  * Start condition **manual** (or branch `christmas-1.0.1` only, if you want automatic builds),
+    so a push doesn't create a public candidate by accident;
+  * the Test action and the optional TestFlight internal-group post-action can stay.
+* **Fresh build number:** Xcode Cloud sets `CFBundleVersion` itself from its own counter (one
+  number per build of the app, never reused), so the next run gets a number above every earlier
+  build. `CURRENT_PROJECT_VERSION = 14` in the project only applies to local Xcode builds. The
+  archive log now prints the workflow, the Xcode Cloud build number, branch, commit, Xcode and SDK
+  version (`ci_post_xcodebuild.sh`).
+* **Check before submitting:** in App Store Connect → TestFlight → iOS builds → 1.0.1, the new build
+  must **not** carry the *Internal* label, and it must be listed in the 1.0.1 version's **Build**
+  picker. If it is labelled *Internal*, the workflow's Deployment Preparation was not changed;
+  fix it and run again (a new build number).
+
 **What's New in 1.0.1 (draft):**
 ```
 A cozy Christmas update!

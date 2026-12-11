@@ -47,6 +47,17 @@ check() { # key, expected
 }
 
 echo "Archived AnimalPairs.app: version $(read_key CFBundleShortVersionString) ($(read_key CFBundleVersion))"
+# Information only (never fails the action): which workflow, build number and
+# toolchain made this archive. A public 1.0.1 build must come from a workflow
+# whose Archive action uses Deployment Preparation "TestFlight and App Store";
+# "TestFlight (Internal Testing Only)" builds cannot be chosen for App Review.
+echo "Workflow: ${CI_WORKFLOW:-?}, Xcode Cloud build ${CI_BUILD_NUMBER:-?}, branch ${CI_BRANCH:-?}, commit ${CI_COMMIT:-?}"
+echo "Toolchain: $(xcodebuild -version 2>/dev/null | tr '\n' ' ')SDK $(xcrun --sdk iphoneos --show-sdk-version 2>/dev/null || echo ?)"
+if [ -n "${CI_APP_STORE_SIGNED_APP_PATH:-}" ]; then
+    echo "App Store signed export: present (check the build's TestFlight label in App Store Connect)"
+else
+    echo "App Store signed export: not provided to this script"
+fi
 check CFBundleIdentifier "$EXPECTED_BUNDLE_ID"
 check APFullUnlockProductID "$EXPECTED_PRODUCT_ID"
 check APSupportURL "$EXPECTED_SUPPORT_URL"
